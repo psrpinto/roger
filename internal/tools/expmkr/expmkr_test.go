@@ -385,9 +385,16 @@ func TestDividerRemembered(t *testing.T) {
 // code blocks, in a scroll of their own, kept to themselves.
 func TestHelpScrollsOverCode(t *testing.T) {
 	h, v, _ := examples(t)
+	// Small enough that Pads, with config.yaml's examples, scrolls.
+	h.w.Resize(fyne.NewSize(700, 450))
 	test.Tap(button(v.panel.view, "Help"))
 	c := h.w.Canvas()
 	overlay := c.Overlays().Top()
+	for _, o := range test.LaidOutObjects(overlay) {
+		if tabs, ok := o.(*container.AppTabs); ok {
+			tabs.SelectIndex(2)
+		}
+	}
 	var outer *container.Scroll
 	var code *widget.Label
 	for _, o := range test.LaidOutObjects(overlay) {
@@ -397,7 +404,7 @@ func TestHelpScrollsOverCode(t *testing.T) {
 				outer = o
 			}
 		case *widget.Label:
-			if o.TextStyle.Monospace && strings.HasPrefix(o.Text, "Kits/") {
+			if o.TextStyle.Monospace && strings.HasPrefix(o.Text, "drum_types:") {
 				code = o
 			}
 		}
