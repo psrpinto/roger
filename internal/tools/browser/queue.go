@@ -101,29 +101,8 @@ func newQueue() *queue {
 	q.failed.Hide()
 	q.card = popup.NewCard(container.NewVBox(q.failed, q.running))
 	q.card.Hide()
-	q.view = container.New(corner{}, q.card)
+	q.view = container.New(popup.Corner{Width: cardWidth}, q.card)
 	return q
-}
-
-// corner lays its object out in its bottom trailing corner, lined up with
-// its trailing edge and the padding above its bottom, cardWidth wide at most
-// and as tall as it needs.
-type corner struct{}
-
-func (corner) Layout(objects []fyne.CanvasObject, size fyne.Size) {
-	pad := theme.Padding()
-	for _, o := range objects {
-		width := min(cardWidth, size.Width)
-		// A wrapped label's height depends on its width, so the object is
-		// given its width before its height is read.
-		o.Resize(fyne.NewSize(width, o.MinSize().Height))
-		o.Resize(fyne.NewSize(width, o.MinSize().Height))
-		o.Move(fyne.NewPos(size.Width-width, size.Height-pad-o.Size().Height))
-	}
-}
-
-func (corner) MinSize([]fyne.CanvasObject) fyne.Size {
-	return fyne.Size{}
 }
 
 // add copies j once the copies before it are done.

@@ -19,6 +19,7 @@ import (
 	"github.com/psrpinto/roger-companion/internal/mpc"
 	"github.com/psrpinto/roger-companion/internal/permission"
 	"github.com/psrpinto/roger-companion/internal/tools/browser"
+	"github.com/psrpinto/roger-companion/internal/tools/expmkr"
 	"github.com/psrpinto/roger-companion/internal/tools/shell"
 	"github.com/psrpinto/roger-companion/internal/ui/devices"
 	"github.com/psrpinto/roger-companion/internal/ui/dialogs"
@@ -108,6 +109,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	w.tools = []home.Tool{
 		{Name: lang.L("Browser"), Icon: browser.Icon(), Color: apptheme.ColorNameYellow, New: browser.New},
 		{Name: lang.L("Shell"), Icon: shell.Icon(), Color: apptheme.ColorNameBlue, New: shell.New},
+		{Name: lang.L("Expansion maker"), Icon: expmkr.Icon(), Color: apptheme.ColorNamePurple, New: expmkr.New, Offline: true},
 	}
 	w.home = home.New(w.tools, w.devices.Guide(), w.devices.Guide(), w.showTool)
 	// Files dropped on the window go to the tool open, if it takes them.

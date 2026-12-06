@@ -37,12 +37,16 @@ const ColorNameBlue fyne.ThemeColorName = "blue"
 // colour folders are usually drawn in.
 const ColorNameYellow fyne.ThemeColorName = "yellow"
 
+// ColorNamePurple is a tool's colour, like ColorNameBlue.
+const ColorNamePurple fyne.ThemeColorName = "purple"
+
 // dark follows the shades of JetBrains IDEs' High Contrast theme: a black
 // background, white text and bluish-grey surfaces.
 var dark = map[fyne.ThemeColorName]color.Color{
 	fynetheme.ColorNameBackground:                rgb(0x00, 0x00, 0x00),
 	ColorNameBlue:                                rgb(0x5a, 0xb4, 0xf0),
 	ColorNameYellow:                              rgb(0xf2, 0xb9, 0x4b),
+	ColorNamePurple:                              rgb(0xb3, 0x8d, 0xf5),
 	fynetheme.ColorNameButton:                    rgb(0x1e, 0x1e, 0x24),
 	fynetheme.ColorNameDisabledButton:            rgb(0x12, 0x12, 0x16),
 	fynetheme.ColorNameDisabled:                  rgb(0x6e, 0x6e, 0x78),
@@ -80,6 +84,7 @@ var light = map[fyne.ThemeColorName]color.Color{
 	fynetheme.ColorNameBackground:                rgb(0xf6, 0xf6, 0xf7),
 	ColorNameBlue:                                rgb(0x1f, 0x6c, 0xb0),
 	ColorNameYellow:                              rgb(0x8f, 0x5d, 0x00),
+	ColorNamePurple:                              rgb(0x7b, 0x45, 0xc4),
 	fynetheme.ColorNameButton:                    rgb(0xe9, 0xea, 0xec),
 	fynetheme.ColorNameDisabledButton:            rgb(0xee, 0xef, 0xf0),
 	fynetheme.ColorNameDisabled:                  rgb(0xa9, 0xab, 0xb0),

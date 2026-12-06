@@ -11,7 +11,7 @@ import (
 )
 
 // toolColors are the tools' colours.
-var toolColors = []fyne.ThemeColorName{ColorNameBlue, ColorNameYellow}
+var toolColors = []fyne.ThemeColorName{ColorNameBlue, ColorNameYellow, ColorNamePurple}
 
 var colorNames = append(slices.Clone(toolColors),
 	fynetheme.ColorNameBackground,

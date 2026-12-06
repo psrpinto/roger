@@ -77,6 +77,44 @@ func TestOpen(t *testing.T) {
 	}
 }
 
+func TestOpenOffline(t *testing.T) {
+	test.NewTempApp(t)
+	var made []*fakeView
+	tools := []Tool{{Name: "Maker", Icon: theme.ComputerIcon(), Offline: true, New: func(client *mpc.Client) fyne.CanvasObject {
+		if client != nil {
+			t.Error("a tool that doesn't need the MPC was given a login")
+		}
+		v := &fakeView{Label: widget.NewLabel("view")}
+		made = append(made, v)
+		return v
+	}}}
+	toolGuide := widget.NewLabel("guide")
+	h := New(tools, widget.NewLabel(""), toolGuide, func(int) {})
+
+	// Without a login, the view is made and shows without the guide.
+	view := h.Open(0).(*fyne.Container)
+	if len(made) != 1 || !shows(view, made[0]) {
+		t.Fatalf("%d views made, want 1 shown without the guide", len(made))
+	}
+
+	// Logins come and go, and the view stays, never under the guide.
+	h.SetClient(&mpc.Client{})
+	h.SetClient(nil)
+	h.Close()
+	h.SetClient(&mpc.Client{})
+	h.Open(0)
+	if len(made) != 1 || !shows(view, made[0]) {
+		t.Fatalf("%d views made, want the first kept and shown without the guide", len(made))
+	}
+
+	// Files dropped reach it while not connected.
+	h.SetClient(nil)
+	h.Dropped([]fyne.URI{storage.NewFileURI("/tmp/Kick.wav")})
+	if made[0].dropped != 1 {
+		t.Errorf("the tool got %d files, want 1", made[0].dropped)
+	}
+}
+
 func TestDropped(t *testing.T) {
 	test.NewTempApp(t)
 	var view *fakeView

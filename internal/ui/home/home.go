@@ -33,6 +33,10 @@ type Tool struct {
 	// made the first time the tool opens during the login, and kept until
 	// the login ends.
 	New func(*mpc.Client) fyne.CanvasObject
+	// Offline is set for a tool that doesn't need the MPC. Its view is made
+	// with a nil client the first time it opens, kept for as long as the
+	// app runs, and never covered by the guide.
+	Offline bool
 }
 
 // shower is a tool's view that's told when it shows again.
@@ -176,9 +180,9 @@ func (h *Home) Shown() {
 }
 
 // Dropped gives uris, dropped on the window, to the open tool's view, if it
-// takes them and the app is connected.
+// takes them and the app is connected or the tool doesn't need it.
 func (h *Home) Dropped(uris []fyne.URI) {
-	if h.open < 0 || h.client == nil {
+	if h.open < 0 || (h.client == nil && !h.tools[h.open].Offline) {
 		return
 	}
 	if d, ok := h.views[h.open].(dropper); ok {
@@ -192,27 +196,41 @@ func (h *Home) Close() {
 }
 
 // SetClient sets the login to the active device, or nil once it ends. A new
-// login drops the tools' views for the last one; until then, they stay.
+// login drops the views of the tools that need the MPC, made for the last
+// one; until then, they stay.
 func (h *Home) SetClient(client *mpc.Client) {
 	if client == h.client {
 		return
 	}
 	h.client = client
 	if client != nil {
-		clear(h.views)
+		for i, tool := range h.tools {
+			if !tool.Offline {
+				h.views[i] = nil
+			}
+		}
 	}
 	h.render()
 }
 
 // render shows the open tool's view, made for the login if it wasn't, under
-// the guide.
+// the guide, or on its own for a tool that doesn't need the MPC.
 func (h *Home) render() {
 	if h.open < 0 {
 		h.tool.Objects = nil
 		return
 	}
+	tool := h.tools[h.open]
+	if tool.Offline {
+		if h.views[h.open] == nil {
+			h.views[h.open] = tool.New(nil)
+		}
+		h.tool.Objects = []fyne.CanvasObject{h.views[h.open]}
+		h.tool.Refresh()
+		return
+	}
 	if h.client != nil && h.views[h.open] == nil {
-		h.views[h.open] = h.tools[h.open].New(h.client)
+		h.views[h.open] = tool.New(h.client)
 	}
 	h.tool.Objects = []fyne.CanvasObject{h.guide}
 	if view := h.views[h.open]; view != nil {

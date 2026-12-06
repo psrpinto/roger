@@ -15,6 +15,7 @@ import (
 
 	"github.com/psrpinto/roger-companion/internal/files"
 	"github.com/psrpinto/roger-companion/internal/mpc"
+	"github.com/psrpinto/roger-companion/internal/ui/permissions"
 )
 
 // do runs f on the UI goroutine. Tests replace it.
@@ -94,7 +95,7 @@ func (v *view) show(local, remote files.FS) {
 	v.remote = newPane(remote, lang.L("MPC"), lang.L("the MPC"), lang.L("Copy to this device"),
 		func() []place { return v.placesOf(remote, systemFiles()) })
 	v.remote.hidden = systemFiles()
-	v.local.access = folderAccess
+	v.local.access = permissions.FolderAccess
 	v.local.other, v.remote.other = v.remote, v.local
 	v.local.onCopy = func(paths []string) { v.copy(v.local, paths, v.remote, v.remote.dir) }
 	v.remote.onCopy = func(paths []string) { v.copy(v.remote, paths, v.local, v.local.dir) }

@@ -72,3 +72,26 @@ func (r *cardRenderer) applyTheme() {
 	r.background.CornerRadius = th.Size(theme.SizeNamePopupRadius)
 	r.background.Refresh()
 }
+
+// Corner lays its objects out in its bottom trailing corner, lined up with
+// its trailing edge and the padding above its bottom, Width wide at most and
+// as tall as they need, as cards that float over a view are.
+type Corner struct {
+	Width float32
+}
+
+func (c Corner) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	pad := theme.Padding()
+	for _, o := range objects {
+		width := min(c.Width, size.Width)
+		// A wrapped label's height depends on its width, so the object is
+		// given its width before its height is read.
+		o.Resize(fyne.NewSize(width, o.MinSize().Height))
+		o.Resize(fyne.NewSize(width, o.MinSize().Height))
+		o.Move(fyne.NewPos(size.Width-width, size.Height-pad-o.Size().Height))
+	}
+}
+
+func (Corner) MinSize([]fyne.CanvasObject) fyne.Size {
+	return fyne.Size{}
+}
