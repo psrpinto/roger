@@ -77,20 +77,26 @@ func (c *codeBlock) Update(o fyne.CanvasObject) {
 
 // helpPages are the help's tabs: a title, and its text in markdown.
 var helpPages = []struct{ title, text string }{
-	{"Workspace", "The workspace holds:\n\n" +
-		"- **Kits**: your packs. Each folder in it is a pack, made into an expansion of its own.\n" +
-		"- **Output**: the expansions made from them.\n" +
-		"- **config.yaml**: how samples are told apart by their names, and which pads they go on.\n" +
-		"- **kit.xpm**: the program every program is made from. To keep your own pad colours and settings, export a drum program from your MPC and save it under this name.\n" +
-		"- **expansion.xml**: the template of each expansion's details."},
-	{"Packs and kits", "In a pack, each folder of WAV files is a kit of 16 pads, and kits can also be grouped, a folder for each group. An image in a pack's folder (PNG, JPEG or BMP) becomes the expansion's cover.\n\n" +
+	{"Workspace", "Your workspace is a folder with:\n\n" +
+		"- **Kits**: your sample packs. Each folder in Kits is a pack, and becomes one expansion.\n" +
+		"- **Output**: the finished expansions.\n" +
+		"- **config.yaml**: the settings that decide which pad each sample goes on. See Pads.\n" +
+		"- **kit.xpm**: the drum program every program made starts from, with its pad colours and other settings. To use your own, export a drum program from your MPC and save it here as kit.xpm.\n" +
+		"- **expansion.xml**: the template for each expansion's details, such as its title and description."},
+	{"Packs and kits", "A pack is a folder in Kits. Each folder of WAV files inside it is a kit, with one sample per pad. A kit should have 16 samples: if it has more, the extra ones are left out.\n\n" +
+		"In a big pack, you can sort the kits into group folders. To give the expansion a cover, put an image (PNG, JPEG or BMP) in the pack's folder.\n\n" +
 		"```\nKits/\n  MyPack/\n    Cover.png\n    Kit 1/\n      Kick.wav\n      Snare.wav\n  MyGroupedPack/\n    Group A/\n      Kit 1/\n        Kick.wav\n```"},
-	{"Pads", "Each sample goes on a pad by its type (kick, snare, hi-hat and so on), read from its name. Samples left over, of no type or of a type no pad took, fill the pads left empty, and samples past the 16th are left out. The workspace's config.yaml sets the types and their pads.\n\n" +
-		"Its **drum_types** lists the drum types and the words that tell them apart. A sample whose name contains one of a type's words (in any case) is of that type:\n\n" +
+	{"Pads", "Each sample goes on a pad for its type (kick, snare, hi-hat and so on), which is read from its file name. Samples that don't fit any pad, or whose pads are taken, go on the pads still empty. Samples with lo or low in their name go first, and those with hi or high last, so toms go from low to high.\n\n" +
+		"The types and pads are set in the workspace's config.yaml.\n\n" +
+		"**drum_types** lists the types, each with the words that identify it. A sample is of a type when its file name contains one of those words, in upper or lower case:\n\n" +
 		"```\ndrum_types:\n  - name: Kick\n    tokens: [kick, kik, bass drum, bd]\n  - name: Snare\n    tokens: [snare, snr, sd]\n```\n\n" +
-		"Its **pad_layout** lists the 16 pads in order, each with the types it takes, the first preferred and the rest used when there's none of it. The names must be ones drum_types defines:\n\n" +
+		"**pad_layout** lists the 16 pads in order, with the types each one takes. A pad gets its first type if the kit has a sample of it, and otherwise the next. Use the names from drum_types:\n\n" +
 		"```\npad_layout:\n  - [Kick]          # pad 1\n  - [Snare, Clap]   # pad 2: a snare, or a clap if there's none\n```"},
-	{"Making expansions", "Select packs in Kits, or open one, to preview their kits' pads next to the workspace's files, then make their expansions from the preview, in Output.\n\n" +
-		"Each expansion has a program of each kit, and of each group's kits a Multikit program, a kit per bank, with an audio preview of each program.\n\n" +
-		"To use the expansions, copy their folders from Output to the Expansions folder on your MPC's internal storage or a drive plugged into it."},
+	{"Making expansions", "Select packs in Kits, or open a pack, to see its kits in the preview. Check which pad each sample went on, then click Make expansions. Each pack's expansion is made in a folder of its own in Output.\n\n" +
+		"To use the expansions, copy their folders from Output to the Expansions folder on your MPC, on its internal storage or a drive plugged into it.\n\n" +
+		"Each expansion has:\n\n" +
+		"- A drum program for each kit.\n" +
+		"- Multikit programs, which hold up to 8 kits each, one per pad bank: one set for each group, or for the whole pack if it has no groups.\n" +
+		"- An audio preview of each program, played in the MPC's browser.\n" +
+		"- The pack's cover image, if it has one."},
 }
