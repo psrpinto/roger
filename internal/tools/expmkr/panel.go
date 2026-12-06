@@ -179,7 +179,8 @@ func (p *panel) scan() {
 }
 
 // showPreview shows the pads of each kit scan found, with the button that
-// makes their expansions.
+// makes their expansions. What the colours mean stays above the pads as
+// they scroll.
 func (p *panel) showPreview(scan workspace.Scan) {
 	if len(scan.Packs) == 0 {
 		p.say(lang.L("There are no kits in these packs: no folders with WAV files."))
@@ -193,7 +194,7 @@ func (p *panel) showPreview(scan workspace.Scan) {
 	name.Truncation = fyne.TextTruncateEllipsis
 	p.make.OnTapped = func() { p.makeExpansions(scan.Packs) }
 	p.setMaking(p.making)
-	top := container.NewBorder(nil, nil, nil, p.make, name)
+	top := container.NewVBox(container.NewBorder(nil, nil, nil, p.make, name), renderLegend())
 	p.show(container.NewBorder(top, nil, nil, nil, container.NewVScroll(renderPreview(p.v.ws, scan))))
 }
 

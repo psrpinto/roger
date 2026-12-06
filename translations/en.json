@@ -222,7 +222,7 @@
     "Clear": "Clear",
     "Create workspace on the Desktop": "Create workspace on the Desktop",
     "Done": "Done",
-    "Each grid is a kit's 16 pads, above its samples and their lengths.": "Each grid is a kit's 16 pads, above its samples and their lengths.",
+    "Each grid is a kit's 16 pads, next to its samples and their lengths.": "Each grid is a kit's 16 pads, next to its samples and their lengths.",
     "Make one on the Desktop, in {{.Folder}}, or choose a folder: an empty one, or one you used before.": "Make one on the Desktop, in {{.Folder}}, or choose a folder: an empty one, or one you used before.",
     "Making expansions": "Making expansions",
     "No activity yet.": "No activity yet.",

@@ -36,7 +36,7 @@ const (
 )
 
 // renderPreview returns the preview of what scan found in ws: each pack's
-// kits, as pads, then the warnings and what the colours mean.
+// kits, as pads, then the warnings.
 func renderPreview(ws *workspace.Workspace, scan workspace.Scan) fyne.CanvasObject {
 	padColors := ws.Templates.PadColors()
 	var items []fyne.CanvasObject
@@ -46,7 +46,6 @@ func renderPreview(ws *workspace.Workspace, scan workspace.Scan) fyne.CanvasObje
 	if warnings := renderWarnings(scan); warnings != nil {
 		items = append(items, warnings)
 	}
-	items = append(items, renderLegend())
 	return container.NewVBox(items...)
 }
 
@@ -82,7 +81,7 @@ func renderPack(p kit.Pack, padColors [16]color.NRGBA, drumTypes []kit.DrumType,
 }
 
 // renderKit returns kit k as its 16 pads, bottom row first as on the MPC,
-// above the list of its samples.
+// with the list of its samples to their right.
 func renderKit(k kit.KitData, padColors [16]color.NRGBA, drumTypes []kit.DrumType, padLayout [16][]string) fyne.CanvasObject {
 	title := widget.NewRichText(segment(k.Name, theme.ColorNameForeground, theme.SizeNameText, true))
 	grid := container.NewGridWithColumns(4)
@@ -92,7 +91,10 @@ func renderKit(k kit.KitData, padColors [16]color.NRGBA, drumTypes []kit.DrumTyp
 			grid.Add(renderPad(i, k.Samples[i], padColors[i], drumTypes, padLayout))
 		}
 	}
-	return container.NewVBox(title, container.NewHBox(grid), renderSamples(k.Samples))
+	// The samples take the width the pads leave, and the pads keep their
+	// size whichever is taller.
+	pads := container.NewVBox(container.NewHBox(grid))
+	return container.NewVBox(title, container.NewBorder(nil, nil, pads, nil, renderSamples(k.Samples)))
 }
 
 // renderPad returns pad i, holding sample s, outlined in the pad's colour
@@ -223,7 +225,7 @@ func renderLegend() fyne.CanvasObject {
 	dim := theme.ColorNamePlaceHolder
 	size := theme.SizeNameText
 	text := widget.NewRichText(
-		segment(lang.L("Each grid is a kit's 16 pads, above its samples and their lengths."), dim, size, false),
+		segment(lang.L("Each grid is a kit's 16 pads, next to its samples and their lengths."), dim, size, false),
 		inline(segment(lang.L("On the pads, a sample's name is"), dim, size, false)),
 		inline(segment(" "+lang.L("green")+" ", colorMatched, size, true)),
 		inline(segment(lang.L("on a pad of its type,"), dim, size, false)),
@@ -233,7 +235,7 @@ func renderLegend() fyne.CanvasObject {
 		segment(lang.L("marks an empty pad."), dim, size, false),
 	)
 	text.Wrapping = fyne.TextWrapWord
-	return container.NewVBox(widget.NewSeparator(), text)
+	return container.NewVBox(text, widget.NewSeparator())
 }
 
 // truncate returns s, cut to max characters with an ellipsis.

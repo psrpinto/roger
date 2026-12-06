@@ -361,3 +361,22 @@ func walk(o fyne.CanvasObject, f func(fyne.CanvasObject)) {
 		walk(o.Trailing, f)
 	}
 }
+
+func TestDividerRemembered(t *testing.T) {
+	h, v, _ := examples(t)
+	split := find[*container.Split](v.body)
+	if split == nil || split.Offset != defaultDivider {
+		t.Fatalf("split %v, want one at %v", split, defaultDivider)
+	}
+
+	// Dragging the divider sets the offset, and lays the sides out again.
+	split.SetOffset(0.6)
+	if got := fyne.CurrentApp().Preferences().Float(dividerKey); got != 0.6 {
+		t.Fatalf("remembered %v, want 0.6", got)
+	}
+
+	v = h.open()
+	if split := find[*container.Split](v.body); split == nil || split.Offset != 0.6 {
+		t.Errorf("reopened at %v, want 0.6", split)
+	}
+}

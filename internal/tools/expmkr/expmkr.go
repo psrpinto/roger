@@ -11,6 +11,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/lang"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -24,8 +25,17 @@ import (
 	"github.com/psrpinto/roger-companion/internal/ui/permissions"
 )
 
-// workspaceKey is the preference that holds the workspace folder last opened.
-const workspaceKey = "expmkr.workspace"
+// workspaceKey is the preference that holds the workspace folder last opened,
+// and dividerKey where the divider between the workspace's pane and the
+// preview was left, as the split's offset.
+const (
+	workspaceKey = "expmkr.workspace"
+	dividerKey   = "expmkr.divider"
+)
+
+// defaultDivider is the divider's offset until it's moved: the preview gets
+// most of the width, so a kit's pads and samples fit side by side.
+const defaultDivider = 0.35
 
 var (
 	// do runs f on the UI goroutine, and run runs f off it. Tests replace
@@ -226,10 +236,32 @@ func (v *view) showWorkspace(ws *workspace.Workspace) {
 	v.pane = pane
 	v.copier = filepane.NewCopier(v.source)
 	group := filepane.NewGroup(v.copier, pane)
-	split := container.NewHSplit(container.NewPadded(pane), container.NewPadded(v.panel.view))
+	saver := &dividerSaver{}
+	split := container.NewHSplit(container.New(saver, pane), container.NewPadded(v.panel.view))
+	saver.split = split
+	split.Offset = fyne.CurrentApp().Preferences().FloatWithFallback(dividerKey, defaultDivider)
 	v.body.Objects = []fyne.CanvasObject{split, group.Layer()}
 	v.body.Refresh()
 	pane.Start()
+}
+
+// dividerSaver lays out the workspace's pane, padded, and remembers where
+// the divider was left each time: Fyne's Split says nothing when its divider
+// is dragged, but lays its sides out again.
+type dividerSaver struct {
+	split *container.Split
+}
+
+func (d *dividerSaver) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	return layout.NewPaddedLayout().MinSize(objects)
+}
+
+func (d *dividerSaver) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	layout.NewPaddedLayout().Layout(objects, size)
+	prefs := fyne.CurrentApp().Preferences()
+	if d.split != nil && prefs.FloatWithFallback(dividerKey, defaultDivider) != d.split.Offset {
+		prefs.SetFloat(dividerKey, d.split.Offset)
+	}
 }
 
 // leave stops showing the workspace, for a page of the guide.
