@@ -3,98 +3,298 @@ package expmkr
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/config"
+	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/workspace"
+	"github.com/psrpinto/roger-companion/internal/ui/activity"
 )
 
-// sync runs the view's work at once, on the test's goroutine. Progress never
-// shows, since its timer would run on another.
-func sync(t *testing.T) {
-	t.Helper()
-	oldDo, oldRun, oldDelay := do, run, showDelay
-	do = func(f func()) { f() }
-	run = func(f func()) { f() }
-	showDelay = time.Hour
-	t.Cleanup(func() { do, run, showDelay = oldDo, oldRun, oldDelay })
+// harness runs the view's updates on the test's goroutine: the work it runs
+// off the UI goroutine runs at once, and what it sends back waits in ui.
+type harness struct {
+	t      *testing.T
+	ui     chan func()
+	center *activity.Center
+	// desktop is where the intro suggests the workspace.
+	desktop string
+	v       *view
+	w       fyne.Window
 }
 
-func TestIntroWithoutWorkspace(t *testing.T) {
+func newHarness(t *testing.T) *harness {
+	t.Helper()
 	test.NewTempApp(t)
-	sync(t)
-	v := New(nil).(*view)
-	if !hasText(v.step, "Choose a workspace") || button(v.step, "Choose folder…") == nil {
-		t.Fatal("no workspace, but the intro doesn't show")
+	h := &harness{t: t, ui: make(chan func(), 256), desktop: filepath.Join(t.TempDir(), "Desktop", "App")}
+	oldDo, oldRun, oldWait, oldDefault := do, run, wait, defaultDir
+	do = func(f func()) { h.ui <- f }
+	run = func(f func()) { f() }
+	wait = func(_ time.Duration, f func()) { f() }
+	defaultDir = func() string { return h.desktop }
+	t.Cleanup(func() { do, run, wait, defaultDir = oldDo, oldRun, oldWait, oldDefault })
+	h.center = activity.New(do)
+	return h
+}
+
+// open makes the view, as the app does, and shows it in a window.
+func (h *harness) open() *view {
+	h.v = New(nil, h.center.Source("Expansion maker", theme.ColorNameForeground)).(*view)
+	h.w = test.NewTempWindow(h.t, h.v)
+	h.w.Resize(fyne.NewSize(1000, 700))
+	h.settle()
+	return h.v
+}
+
+// until runs updates until cond is true.
+func (h *harness) until(cond func() bool) {
+	h.t.Helper()
+	deadline := time.After(3 * time.Second)
+	for !cond() {
+		select {
+		case f := <-h.ui:
+			f()
+		case <-deadline:
+			h.t.Fatal("timed out")
+		}
 	}
 }
 
-func TestIntroWhenWorkspaceGone(t *testing.T) {
-	a := test.NewTempApp(t)
-	sync(t)
-	a.Preferences().SetString(workspaceKey, filepath.Join(t.TempDir(), "gone"))
-	v := New(nil).(*view)
-	if !hasText(v.step, "Choose a workspace") {
-		t.Fatal("the workspace is gone, but the intro doesn't show")
+// settle runs the updates waiting, and those they send, until none come for
+// a moment.
+func (h *harness) settle() {
+	for {
+		select {
+		case f := <-h.ui:
+			f()
+		case <-time.After(50 * time.Millisecond):
+			return
+		}
+	}
+}
+
+// listed waits until the workspace's pane lists dir, with the items named
+// selected, and the panel has caught up.
+func (h *harness) listed(dir string, selected ...string) {
+	h.t.Helper()
+	h.until(func() bool {
+		if h.v.pane == nil || h.v.pane.Dir() != dir {
+			return false
+		}
+		var names []string
+		for _, e := range h.v.pane.Selected() {
+			names = append(names, e.Name)
+		}
+		return slices.Equal(names, selected)
+	})
+	h.settle()
+}
+
+func TestIntroWithoutWorkspace(t *testing.T) {
+	h := newHarness(t)
+	v := h.open()
+	if !hasText(v.body, "Set up a workspace") || button(v.body, "Create workspace on the Desktop") == nil || button(v.body, "Choose a folder…") == nil {
+		t.Fatal("no workspace, but the intro doesn't show")
+	}
+	if !containsText(v.body, h.desktop) {
+		t.Error("the intro doesn't say where on the Desktop")
+	}
+}
+
+func TestCreateOnDesktop(t *testing.T) {
+	h := newHarness(t)
+	v := h.open()
+	test.Tap(button(v.body, "Create workspace on the Desktop"))
+	h.listed(filepath.Join(h.desktop, workspace.KitsDir))
+	if got, _ := workspace.Inspect(h.desktop); got != workspace.Ready {
+		t.Errorf("the Desktop folder is %v, want a workspace", got)
+	}
+	if fyne.CurrentApp().Preferences().String(workspaceKey) != h.desktop {
+		t.Error("the workspace isn't remembered")
+	}
+	// Kits is empty, so the panel says how to add packs.
+	test.Tap(button(v.panel.view, "Make example packs"))
+	h.until(func() bool { return len(v.pane.Entries()) == 2 })
+	h.settle()
+	if !hasText(v.panel.view, "Select the packs to make expansions of.") {
+		t.Error("with packs in Kits, the panel doesn't say to select some")
+	}
+}
+
+func TestUseFolder(t *testing.T) {
+	h := newHarness(t)
+	v := h.open()
+
+	// A folder with other files in it asks first.
+	other := t.TempDir()
+	if err := os.WriteFile(filepath.Join(other, "notes.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	v.use(other)
+	h.settle()
+	if v.pane != nil || button(v.body, "Set up workspace") == nil {
+		t.Fatal("a folder with other files in it was opened without asking")
+	}
+	test.Tap(button(v.body, "Set up workspace"))
+	h.listed(filepath.Join(other, workspace.KitsDir))
+	if _, err := os.Stat(filepath.Join(other, "notes.txt")); err != nil {
+		t.Errorf("setting up changed what was there: %v", err)
+	}
+
+	// An empty one is set up at once.
+	empty := t.TempDir()
+	v.use(empty)
+	h.listed(filepath.Join(empty, workspace.KitsDir))
+}
+
+func TestRemembered(t *testing.T) {
+	h := newHarness(t)
+	dir := t.TempDir()
+	if _, err := workspace.Create(dir); err != nil {
+		t.Fatal(err)
+	}
+	fyne.CurrentApp().Preferences().SetString(workspaceKey, dir)
+	h.open()
+	h.listed(filepath.Join(dir, workspace.KitsDir))
+
+	// A workspace that lost its config asks to be set up again.
+	if err := os.Remove(filepath.Join(dir, config.File)); err != nil {
+		t.Fatal(err)
+	}
+	v := h.open()
+	if v.pane != nil || button(v.body, "Set up workspace") == nil {
+		t.Error("a workspace that lost its config opened")
+	}
+
+	// One that's gone shows the intro.
+	fyne.CurrentApp().Preferences().SetString(workspaceKey, filepath.Join(dir, "gone"))
+	v = h.open()
+	if !hasText(v.body, "Set up a workspace") {
+		t.Error("the workspace is gone, but the intro doesn't show")
+	}
+}
+
+// examples returns a view of a workspace with the example packs, listing
+// Kits.
+func examples(t *testing.T) (*harness, *view, *workspace.Workspace) {
+	h := newHarness(t)
+	ws, err := workspace.Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ws.CreateExamples(); err != nil {
+		t.Fatal(err)
+	}
+	fyne.CurrentApp().Preferences().SetString(workspaceKey, ws.Dir)
+	v := h.open()
+	h.listed(ws.Kits)
+	return h, v, ws
+}
+
+func TestPanel(t *testing.T) {
+	h, v, ws := examples(t)
+	packs, err := ws.Packs()
+	if err != nil || len(packs) != 2 {
+		t.Fatalf("packs %v, %v", packs, err)
+	}
+	names := []string{filepath.Base(packs[0]), filepath.Base(packs[1])}
+
+	// The packs selected in Kits.
+	v.pane.Load(ws.Kits, names...)
+	h.listed(ws.Kits, names...)
+	if !slices.Equal(v.panel.packs, packs) || find[*pad](v.panel.view) == nil || !hasText(v.panel.view, "2 packs") {
+		t.Fatalf("previewing %v, want both packs, with their pads", v.panel.packs)
+	}
+
+	// The pack the pane is in, however deep.
+	kits, err := os.ReadDir(packs[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	deep := filepath.Join(packs[0], kits[0].Name())
+	v.pane.Load(deep)
+	h.listed(deep)
+	if !slices.Equal(v.panel.packs, packs[:1]) || find[*pad](v.panel.view) == nil {
+		t.Errorf("in %s, previewing %v, want its pack", deep, v.panel.packs)
+	}
+
+	// Elsewhere, how to choose packs.
+	v.pane.Load(ws.Dir)
+	h.listed(ws.Dir)
+	if v.panel.packs != nil || button(v.panel.view, "Open Kits") == nil {
+		t.Fatal("at the workspace's top, the panel doesn't offer Kits")
+	}
+	test.Tap(button(v.panel.view, "Open Kits"))
+	h.listed(ws.Kits)
+}
+
+// TestStaleScan checks that only the last packs selected are read.
+func TestStaleScan(t *testing.T) {
+	h, v, ws := examples(t)
+	var waiting []func()
+	wait = func(_ time.Duration, f func()) { waiting = append(waiting, f) }
+	packs, _ := ws.Packs()
+	v.pane.Load(ws.Kits, filepath.Base(packs[0]))
+	h.listed(ws.Kits, filepath.Base(packs[0]))
+	v.pane.Load(ws.Kits, filepath.Base(packs[1]))
+	h.listed(ws.Kits, filepath.Base(packs[1]))
+	if len(waiting) != 2 {
+		t.Fatalf("%d reads waiting, want 2", len(waiting))
+	}
+	waiting[0]()
+	h.settle()
+	if find[*pad](v.panel.view) != nil {
+		t.Fatal("the first packs selected were previewed")
+	}
+	waiting[1]()
+	h.settle()
+	if find[*pad](v.panel.view) == nil || !hasText(v.panel.view, "ExampleGroupedPack") && !hasText(v.panel.view, "ExamplePack") {
+		t.Error("the last pack selected isn't previewed")
 	}
 }
 
 func TestMakeExpansions(t *testing.T) {
-	a := test.NewTempApp(t)
-	sync(t)
-	dir := t.TempDir()
-	a.Preferences().SetString(workspaceKey, dir)
-	v := New(nil).(*view)
-	w := test.NewWindow(v)
-	defer w.Close()
+	h, v, ws := examples(t)
+	packs, _ := ws.Packs()
+	names := []string{filepath.Base(packs[0]), filepath.Base(packs[1])}
+	v.pane.Load(ws.Kits, names...)
+	h.listed(ws.Kits, names...)
 
-	if !hasText(v.step, "No packs yet") {
-		t.Fatal("an empty workspace doesn't say it has no packs")
-	}
-	test.Tap(button(v.step, "Make example packs"))
-	checks := find[*widget.CheckGroup](v.step)
-	if checks == nil || len(checks.Selected) != 2 {
-		t.Fatal("the example packs aren't listed, all chosen")
-	}
-
-	test.Tap(button(v.step, "Preview"))
-	if !hasText(v.step, "Preview") || button(v.step, "Make expansions") == nil {
-		t.Fatal("the preview doesn't show")
-	}
-	if find[*pad](v.step) == nil {
-		t.Error("the preview shows no pads")
-	}
-
-	test.Tap(button(v.step, "Make expansions"))
-	if _, err := os.Stat(filepath.Join(dir, "Output", "ExamplePack", "Expansion.xml")); err != nil {
+	test.Tap(button(v.panel.view, "Make expansions"))
+	h.settle()
+	if _, err := os.Stat(filepath.Join(ws.Output, "ExamplePack", "Expansion.xml")); err != nil {
 		t.Fatal("no expansion made:", err)
 	}
-	if !v.progress.card.Visible() || !strings.HasPrefix(v.progress.message.Text, "Made 6 kits") {
-		t.Errorf("result %q, shown %v; want the kits made, shown", v.progress.message.Text, v.progress.card.Visible())
+	tasks := h.center.Tasks()
+	if len(tasks) != 1 || tasks[0].State() != activity.Succeeded || !strings.HasPrefix(tasks[0].Message(), "Made 6 kits") {
+		t.Fatalf("tasks %v, want one saying the kits were made", tasks)
 	}
-	if find[*widget.CheckGroup](v.step) == nil {
-		t.Error("the packs don't show again after making their expansions")
+	if v.panel.make.Disabled() {
+		t.Error("Make expansions stays disabled once done")
 	}
 }
 
-func TestBusyDisablesActions(t *testing.T) {
-	a := test.NewTempApp(t)
-	sync(t)
-	a.Preferences().SetString(workspaceKey, t.TempDir())
-	v := New(nil).(*view)
-	examples := button(v.step, "Make example packs")
-	v.setBusy(true)
-	if !examples.Disabled() {
-		t.Error("an action is enabled while busy")
+func TestDropped(t *testing.T) {
+	h, v, ws := examples(t)
+	pack := filepath.Join(t.TempDir(), "New Pack")
+	if err := os.MkdirAll(filepath.Join(pack, "Kit"), 0o755); err != nil {
+		t.Fatal(err)
 	}
-	v.setBusy(false)
-	if examples.Disabled() {
-		t.Error("an action stays disabled once not busy")
-	}
+	v.Dropped([]fyne.URI{storage.NewFileURI(pack)})
+	h.until(func() bool {
+		_, err := os.Stat(filepath.Join(ws.Kits, "New Pack", "Kit"))
+		return err == nil
+	})
+	h.listed(ws.Kits, "New Pack")
 }
 
 // button returns the button labelled text in o's tree, or nil.
@@ -122,6 +322,18 @@ func hasText(o fyne.CanvasObject, text string) bool {
 	return found
 }
 
+// containsText reports whether a label in o's tree says text, among other
+// things.
+func containsText(o fyne.CanvasObject, text string) bool {
+	found := false
+	walk(o, func(o fyne.CanvasObject) {
+		if l, ok := o.(*widget.Label); ok {
+			found = found || strings.Contains(l.Text, text)
+		}
+	})
+	return found
+}
+
 // find returns the first T in o's tree, or its zero value.
 func find[T fyne.CanvasObject](o fyne.CanvasObject) T {
 	var found T
@@ -144,5 +356,8 @@ func walk(o fyne.CanvasObject, f func(fyne.CanvasObject)) {
 		}
 	case *container.Scroll:
 		walk(o.Content, f)
+	case *container.Split:
+		walk(o.Leading, f)
+		walk(o.Trailing, f)
 	}
 }

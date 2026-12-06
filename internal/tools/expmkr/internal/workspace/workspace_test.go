@@ -1,16 +1,18 @@
 package workspace
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/config"
 	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/xpm"
 )
 
-func TestOpenCreatesWorkspace(t *testing.T) {
+func TestCreate(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "workspace")
-	w, err := Open(dir)
+	w, err := Create(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,13 +30,13 @@ func TestOpenCreatesWorkspace(t *testing.T) {
 	}
 }
 
-func TestOpenKeepsCustomTemplates(t *testing.T) {
+func TestCreateKeepsCustomTemplates(t *testing.T) {
 	dir := t.TempDir()
 	custom := []byte("<expansion>{{.Title}}</expansion>")
 	if err := os.WriteFile(filepath.Join(dir, xpm.ExpansionFile), custom, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	w, err := Open(dir)
+	w, err := Create(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,8 +45,74 @@ func TestOpenKeepsCustomTemplates(t *testing.T) {
 	}
 }
 
+func TestInspect(t *testing.T) {
+	root := t.TempDir()
+	empty := filepath.Join(root, "Empty")
+	other := filepath.Join(root, "Other")
+	ready := filepath.Join(root, "Ready")
+	for _, d := range []string{empty, other} {
+		if err := os.Mkdir(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Finder's hidden files don't count.
+	if err := os.WriteFile(filepath.Join(empty, ".DS_Store"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(other, "notes.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Create(ready); err != nil {
+		t.Fatal(err)
+	}
+	for dir, want := range map[string]State{filepath.Join(root, "Gone"): Missing, empty: Empty, other: Other, ready: Ready} {
+		if got, err := Inspect(dir); err != nil || got != want {
+			t.Errorf("Inspect(%s) = %v, %v; want %v", filepath.Base(dir), got, err, want)
+		}
+	}
+	if _, err := Open(other); !errors.Is(err, ErrNotWorkspace) {
+		t.Errorf("Open of a folder that isn't a workspace: %v", err)
+	}
+
+	// Open fills in what a workspace lost, but its config and Kits.
+	if err := os.RemoveAll(filepath.Join(ready, OutputDir)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(ready); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(ready, OutputDir)); err != nil {
+		t.Errorf("Output not made again: %v", err)
+	}
+	if err := os.Remove(filepath.Join(ready, config.File)); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := Inspect(ready); got != Other {
+		t.Errorf("a workspace without its config is %v, want Other", got)
+	}
+}
+
+func TestPackOf(t *testing.T) {
+	w := &Workspace{Dir: "/w", Kits: filepath.Join("/w", KitsDir)}
+	for dir, want := range map[string]string{
+		"/w/Kits":              "",
+		"/w":                   "",
+		"/w/Output/Pack":       "",
+		"/w/Kits/Pack":         "/w/Kits/Pack",
+		"/w/Kits/Pack/Kit 1":   "/w/Kits/Pack",
+		"/w/Kits/Pack/A/Kit 1": "/w/Kits/Pack",
+	} {
+		if got := w.PackOf(filepath.FromSlash(dir)); got != filepath.FromSlash(want) {
+			t.Errorf("PackOf(%s) = %q, want %q", dir, got, want)
+		}
+	}
+	if !w.IsPack(filepath.FromSlash("/w/Kits/Pack")) || w.IsPack(filepath.FromSlash("/w/Kits/Pack/Kit 1")) {
+		t.Error("IsPack doesn't tell a pack from a kit")
+	}
+}
+
 func TestScanAndGenerateExamples(t *testing.T) {
-	w, err := Open(t.TempDir())
+	w, err := Create(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}

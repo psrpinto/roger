@@ -1,4 +1,4 @@
-package browser
+package filepane
 
 import (
 	"maps"
@@ -14,7 +14,7 @@ import (
 // showItemMenu shows the actions on the items selected at at, a position in
 // the canvas, after a right-click on item id. As in Finder and Explorer, it
 // selects the item alone first, unless it's selected already.
-func (p *pane) showItemMenu(id widget.ListItemID, at fyne.Position) {
+func (p *Pane) showItemMenu(id widget.ListItemID, at fyne.Position) {
 	if id < 0 || id >= len(p.entries) {
 		return
 	}
@@ -29,7 +29,7 @@ func (p *pane) showItemMenu(id widget.ListItemID, at fyne.Position) {
 // showFolderMenu shows the actions on the folder shown at at, a position in
 // the canvas, after a right-click where there's no item. As in Finder and
 // Explorer, it clears the selection first.
-func (p *pane) showFolderMenu(at fyne.Position) {
+func (p *Pane) showFolderMenu(at fyne.Position) {
 	if p.dir == "" {
 		return
 	}
@@ -44,7 +44,7 @@ func (p *pane) showFolderMenu(at fyne.Position) {
 // showMenuAtSelection shows the right-click menu from the keyboard: the
 // actions on the items selected, below the first of them, or, with nothing
 // selected, the actions on the folder shown, at the top of the list.
-func (p *pane) showMenuAtSelection() {
+func (p *Pane) showMenuAtSelection() {
 	if p.dir == "" {
 		return
 	}
@@ -84,22 +84,21 @@ func isMenuKey(s fyne.KeyboardShortcut) bool {
 }
 
 // itemMenu returns the actions on the items selected, and Open for a folder.
-func (p *pane) itemMenu() *fyne.Menu {
+func (p *Pane) itemMenu() *fyne.Menu {
 	var items []*fyne.MenuItem
 	if e, ok := p.selectedItem(); ok && e.Dir() {
 		items = append(items, fyne.NewMenuItem(lang.L("Open"), p.openSelected))
 	}
 	// No separators: with so few items, they'd split almost every one off.
-	items = append(items,
-		p.copy.menuItem(),
-		p.rename.menuItem(),
-		p.remove.menuItem(),
-	)
+	for _, a := range p.extra {
+		items = append(items, a.menuItem())
+	}
+	items = append(items, p.rename.menuItem(), p.remove.menuItem())
 	return fyne.NewMenu("", items...)
 }
 
 // folderMenu returns the actions on the folder shown.
-func (p *pane) folderMenu() *fyne.Menu {
+func (p *Pane) folderMenu() *fyne.Menu {
 	newFolder := buttonItem(lang.L("New folder"), p.newFolder)
 	newFolder.Shortcut = newFolderKeys[0]
 	return fyne.NewMenu("", newFolder, buttonItem(lang.L("Refresh"), p.refresh))
@@ -107,11 +106,13 @@ func (p *pane) folderMenu() *fyne.Menu {
 
 // action is something the right-click menu offers on the items selected:
 // its label, what it does, the keys that do it too, if any, and whether it
-// can't be done now, which updateActions decides.
+// can't be done now, which UpdateActions decides, with enabled for the
+// actions the pane's user adds.
 type action struct {
 	label    string
 	run      func()
 	keys     []fyne.KeyboardShortcut
+	enabled  func(*Pane) bool
 	disabled bool
 }
 
@@ -126,13 +127,13 @@ func (a *action) menuItem() *fyne.MenuItem {
 	return item
 }
 
-// copyKeys copy the items selected to the other pane: F5, as in Total
+// CopyKeys copy the items selected to another pane: F5, as in Total
 // Commander, Midnight Commander, WinSCP and ForkLift.
-var copyKeys = []fyne.KeyboardShortcut{&desktop.CustomShortcut{KeyName: fyne.KeyF5}}
+var CopyKeys = []fyne.KeyboardShortcut{&desktop.CustomShortcut{KeyName: fyne.KeyF5}}
 
 // newFolderKeys create a folder in the folder shown: ⇧⌘N, as in Finder
 // (Ctrl+Shift+N elsewhere, as in Explorer), and F7, as in the commanders
-// copyKeys follows.
+// CopyKeys follows.
 var newFolderKeys = []fyne.KeyboardShortcut{
 	&desktop.CustomShortcut{KeyName: fyne.KeyN, Modifier: fyne.KeyModifierShortcutDefault | fyne.KeyModifierShift},
 	&desktop.CustomShortcut{KeyName: fyne.KeyF7},
@@ -159,7 +160,7 @@ func deleteKeys() []fyne.KeyboardShortcut {
 // shortcut shows the right-click menu if s is a key that opens it, and
 // otherwise does the action that s is one of the keys of, if it can be done
 // now.
-func (p *pane) shortcut(s fyne.KeyboardShortcut) {
+func (p *Pane) shortcut(s fyne.KeyboardShortcut) {
 	switch {
 	case isMenuKey(s):
 		p.showMenuAtSelection()
@@ -170,7 +171,7 @@ func (p *pane) shortcut(s fyne.KeyboardShortcut) {
 		}
 		return
 	}
-	for _, a := range []*action{p.copy, p.rename, p.remove} {
+	for _, a := range append(slices.Clone(p.extra), p.rename, p.remove) {
 		if isOneOf(s, a.keys) {
 			if !a.disabled {
 				a.run()
@@ -199,7 +200,7 @@ func buttonItem(label string, b *widget.Button) *fyne.MenuItem {
 }
 
 // showMenu shows menu at at, a position in the canvas.
-func (p *pane) showMenu(menu *fyne.Menu, at fyne.Position) {
+func (p *Pane) showMenu(menu *fyne.Menu, at fyne.Position) {
 	if c := fyne.CurrentApp().Driver().CanvasForObject(p); c != nil {
 		widget.ShowPopUpMenuAtPosition(menu, c, at)
 	}
@@ -207,7 +208,7 @@ func (p *pane) showMenu(menu *fyne.Menu, at fyne.Position) {
 
 // focusList gives the list the focus, as a tap on one of its items does, so
 // the keyboard reaches it.
-func (p *pane) focusList() {
+func (p *Pane) focusList() {
 	if c := fyne.CurrentApp().Driver().CanvasForObject(p.list); c != nil {
 		c.Focus(p.list)
 	}

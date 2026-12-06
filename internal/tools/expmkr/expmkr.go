@@ -4,8 +4,6 @@
 package expmkr
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -17,9 +15,12 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
+	"github.com/psrpinto/roger-companion/internal/files"
 	"github.com/psrpinto/roger-companion/internal/mpc"
 	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/workspace"
+	"github.com/psrpinto/roger-companion/internal/ui/activity"
 	"github.com/psrpinto/roger-companion/internal/ui/dialogs"
+	"github.com/psrpinto/roger-companion/internal/ui/filepane"
 	"github.com/psrpinto/roger-companion/internal/ui/permissions"
 )
 
@@ -31,6 +32,15 @@ var (
 	// them.
 	do  = fyne.Do
 	run = func(f func()) { go f() }
+	// defaultDir returns the folder the guide suggests for the workspace:
+	// one named after the app, on the Desktop. Tests replace it.
+	defaultDir = func() string {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return ""
+		}
+		return filepath.Join(home, "Desktop", fyne.CurrentApp().Metadata().Name)
+	}
 )
 
 // Icon is the expansion maker's icon.
@@ -38,34 +48,28 @@ func Icon() fyne.Resource {
 	return theme.MediaMusicIcon()
 }
 
-// view is the expansion maker: the step it's at, and the progress of the
-// work under way over it.
+// view is the expansion maker: the workspace's files next to a preview of
+// the expansions the packs selected make, or, until there's a workspace, how
+// to set one up. It's only used on the UI goroutine.
 type view struct {
 	widget.BaseWidget
 	body *fyne.Container
-	// step shows the step the view is at.
-	step     *fyne.Container
-	progress *progress
-	// ws is the workspace open, or nil.
-	ws *workspace.Workspace
-	// listed is set while the step shows the workspace's packs, which
-	// Shown lists again.
-	listed bool
-	// busy is set while scanning or generating, when actions, the step's
-	// buttons that would start something else, are disabled. pending are
-	// those made for the next step.
-	busy             bool
-	actions, pending []*widget.Button
+	// source is where the work shows, in the app's activity.
+	source *activity.Source
+	// ws is the workspace open, and pane shows its files, or both are nil.
+	ws     *workspace.Workspace
+	pane   *filepane.Pane
+	copier *filepane.Copier
+	panel  *panel
 }
 
-// New returns the expansion maker. It doesn't use the MPC, so client is
-// ignored, and may be nil.
-func New(*mpc.Client) fyne.CanvasObject {
-	v := &view{step: container.NewStack(), progress: newProgress()}
-	v.body = container.NewStack(v.step, v.progress.view)
+// New returns the expansion maker, whose work shows in source. It doesn't
+// use the MPC, so client is ignored, and may be nil.
+func New(_ *mpc.Client, source *activity.Source) fyne.CanvasObject {
+	v := &view{body: container.NewStack(), source: source}
 	v.ExtendBaseWidget(v)
 	if dir := fyne.CurrentApp().Preferences().String(workspaceKey); dir != "" {
-		v.reopen(dir)
+		v.resolve(dir, true)
 	} else {
 		v.showIntro()
 	}
@@ -76,59 +80,99 @@ func (v *view) CreateRenderer() fyne.WidgetRenderer {
 	return widget.NewSimpleRenderer(v.body)
 }
 
-// Shown lists the workspace's packs again, since they may have changed while
-// the view didn't show. Call it when the view shows again.
+// Shown lists the workspace's files again, and previews the packs again,
+// since they may have changed while the view didn't show. Call it when the
+// view shows again.
 func (v *view) Shown() {
-	if v.listed && !v.busy {
-		v.open(v.ws.Dir)
+	if v.pane != nil {
+		v.panel.invalidate()
+		v.pane.Reload()
 	}
 }
 
-// reopen opens the workspace in dir, opened before, or asks for one if it
-// isn't there any more.
-func (v *view) reopen(dir string) {
+// Dropped copies the files and folders at uris, dropped from another app, to
+// the workspace's folder shown, such as packs to Kits, as one copy.
+func (v *view) Dropped(uris []fyne.URI) {
+	if v.pane == nil || v.pane.Dir() == "" {
+		return
+	}
+	var paths []string
+	for _, u := range uris {
+		if u.Scheme() == storage.NewFileURI("/").Scheme() {
+			paths = append(paths, u.Path())
+		}
+	}
+	if len(paths) > 0 {
+		v.copier.Drop(files.Local(), paths, v.pane, v.pane.Dir())
+	}
+}
+
+// use opens the workspace in dir. A folder that isn't there, or is empty, is
+// made a workspace first; one with other files in it asks first.
+func (v *view) use(dir string) {
+	v.resolve(dir, false)
+}
+
+// resolve opens the workspace in dir, as use does. If remembered is set, dir
+// is the workspace opened last: if it isn't a workspace any more, it asks to
+// set it up again, and if it's gone, it shows the intro.
+func (v *view) resolve(dir string, remembered bool) {
+	// On macOS, the system may ask the user before the app first looks in
+	// the folder, so it does that off the UI goroutine. If it refuses, the
+	// view says so.
 	run(func() {
-		// On macOS, the system may ask the user before the app first looks
-		// in the folder, so it does that off the UI goroutine. If it
-		// refuses, load says so.
-		if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
-			do(v.showIntro)
-			return
+		state, err := workspace.Inspect(dir)
+		var ws *workspace.Workspace
+		if err == nil {
+			switch {
+			case state == workspace.Ready:
+				ws, err = workspace.Open(dir)
+			case !remembered && (state == workspace.Missing || state == workspace.Empty):
+				ws, err = workspace.Create(dir)
+			}
 		}
-		v.load(dir)
+		denied := ""
+		// A folder that isn't there says nothing about access to the one
+		// it would be in.
+		if state != workspace.Missing || err != nil || ws != nil {
+			denied = permissions.FolderAccess(dir, err)
+		}
+		do(func() {
+			switch {
+			case denied != "":
+				v.showDenied(dir, denied)
+			case err != nil:
+				v.showProblem(dir, err)
+			case ws != nil:
+				v.showWorkspace(ws)
+			case state == workspace.Missing:
+				v.showIntro()
+			default:
+				v.showSetUp(dir)
+			}
+		})
 	})
 }
 
-// open opens the workspace in dir, then shows its packs.
-func (v *view) open(dir string) {
-	run(func() { v.load(dir) })
-}
-
-// load opens the workspace in dir, creating what it lacks, then shows its
-// packs. It runs off the UI goroutine: on macOS, the system may ask the user
-// before the app reads the folder.
-func (v *view) load(dir string) {
-	ws, err := workspace.Open(dir)
-	var packs []string
-	if err == nil {
-		packs, err = ws.Packs()
-	}
-	denied := permissions.FolderAccess(dir, err)
-	do(func() {
-		switch {
-		case denied != "":
-			v.showDenied(dir, denied)
-		case err != nil:
-			v.showProblem(dir, err)
-		default:
-			v.ws = ws
-			fyne.CurrentApp().Preferences().SetString(workspaceKey, dir)
-			v.showPacks(packs)
-		}
+// setUp makes dir a workspace, and opens it.
+func (v *view) setUp(dir string) {
+	run(func() {
+		ws, err := workspace.Create(dir)
+		denied := permissions.FolderAccess(dir, err)
+		do(func() {
+			switch {
+			case denied != "":
+				v.showDenied(dir, denied)
+			case err != nil:
+				v.showProblem(dir, err)
+			default:
+				v.showWorkspace(ws)
+			}
+		})
 	})
 }
 
-// choose asks for a workspace folder, and opens the one chosen.
+// choose asks for a workspace folder, and uses the one chosen.
 func (v *view) choose() {
 	w := windowOf(v)
 	if w == nil {
@@ -140,7 +184,7 @@ func (v *view) choose() {
 			return
 		}
 		if uri != nil {
-			v.open(uri.Path())
+			v.use(uri.Path())
 		}
 	}, w)
 	d.SetConfirmText(lang.L("Choose"))
@@ -153,39 +197,44 @@ func (v *view) choose() {
 	dialogs.Show(d)
 }
 
-// setStep shows content, with header above it and buttons under it.
-func (v *view) setStep(header, content fyne.CanvasObject, buttons ...fyne.CanvasObject) {
-	v.listed = false
-	v.actions, v.pending = v.pending, nil
-	var bottom fyne.CanvasObject
-	if len(buttons) > 0 {
-		bottom = container.NewVBox(widget.NewSeparator(), container.NewHBox(buttons...))
-	}
-	v.step.Objects = []fyne.CanvasObject{container.NewPadded(container.NewBorder(header, bottom, nil, nil, content))}
-	v.step.Refresh()
+// showWorkspace shows ws's files, starting in its Kits, next to the preview
+// of the packs selected, and remembers it.
+func (v *view) showWorkspace(ws *workspace.Workspace) {
+	fyne.CurrentApp().Preferences().SetString(workspaceKey, ws.Dir)
+	v.ws = ws
+	v.panel = newPanel(v)
+	change := widget.NewButton(lang.L("Change…"), v.choose)
+	change.Importance = widget.LowImportance
+	v.pane = nil
+	pane := filepane.New(files.Local(), filepane.Options{
+		Do:       func(f func()) { do(f) },
+		Title:    lang.L("Workspace"),
+		Trailing: change,
+		Where:    lang.L("the workspace"),
+		// The pane keeps to the workspace.
+		Places: func() []filepane.Place {
+			return []filepane.Place{{Name: filepath.Base(ws.Dir), Path: ws.Dir}}
+		},
+		Dir:    ws.Kits,
+		Access: permissions.FolderAccess,
+		OnChange: func() {
+			if v.pane != nil {
+				v.panel.update(v.pane)
+			}
+		},
+	})
+	v.pane = pane
+	v.copier = filepane.NewCopier(v.source)
+	group := filepane.NewGroup(v.copier, pane)
+	split := container.NewHSplit(container.NewPadded(pane), container.NewPadded(v.panel.view))
+	v.body.Objects = []fyne.CanvasObject{split, group.Layer()}
+	v.body.Refresh()
+	pane.Start()
 }
 
-// action returns a button labelled text that calls tapped, for the next
-// step, disabled while the view is busy.
-func (v *view) action(text string, tapped func()) *widget.Button {
-	b := widget.NewButton(text, tapped)
-	v.pending = append(v.pending, b)
-	if v.busy {
-		b.Disable()
-	}
-	return b
-}
-
-// setBusy disables the actions while busy is set, and enables them after.
-func (v *view) setBusy(busy bool) {
-	v.busy = busy
-	for _, b := range v.actions {
-		if busy {
-			b.Disable()
-		} else {
-			b.Enable()
-		}
-	}
+// leave stops showing the workspace, for a page of the guide.
+func (v *view) leave() {
+	v.ws, v.pane, v.copier, v.panel = nil, nil, nil, nil
 }
 
 // windowOf returns the window o shows in.

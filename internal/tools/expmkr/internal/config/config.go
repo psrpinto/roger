@@ -141,9 +141,12 @@ func writeDefaultConfig(path string, c *Config) error {
 	return nil
 }
 
+// File is the name of a workspace's config file.
+const File = "config.yaml"
+
 // LoadOrCreate loads config from baseDir/config.yaml, creating it with defaults if absent.
 func LoadOrCreate(baseDir string) (*Config, error) {
-	configPath := filepath.Join(baseDir, "config.yaml")
+	configPath := filepath.Join(baseDir, File)
 
 	data, err := os.ReadFile(configPath)
 	if os.IsNotExist(err) {

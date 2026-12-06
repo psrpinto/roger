@@ -28,10 +28,11 @@ const (
 )
 
 // padWidth and padHeight are a pad's size in the preview, and padChars the
-// most characters of a name it shows.
+// most characters of a name it shows. Four pads fit across the panel next to
+// the workspace's files.
 const (
-	padWidth, padHeight = 150, 84
-	padChars            = 18
+	padWidth, padHeight = 104, 84
+	padChars            = 13
 )
 
 // renderPreview returns the preview of what scan found in ws: each pack's
@@ -81,7 +82,7 @@ func renderPack(p kit.Pack, padColors [16]color.NRGBA, drumTypes []kit.DrumType,
 }
 
 // renderKit returns kit k as its 16 pads, bottom row first as on the MPC,
-// next to the list of its samples.
+// above the list of its samples.
 func renderKit(k kit.KitData, padColors [16]color.NRGBA, drumTypes []kit.DrumType, padLayout [16][]string) fyne.CanvasObject {
 	title := widget.NewRichText(segment(k.Name, theme.ColorNameForeground, theme.SizeNameText, true))
 	grid := container.NewGridWithColumns(4)
@@ -91,7 +92,7 @@ func renderKit(k kit.KitData, padColors [16]color.NRGBA, drumTypes []kit.DrumTyp
 			grid.Add(renderPad(i, k.Samples[i], padColors[i], drumTypes, padLayout))
 		}
 	}
-	return container.NewVBox(title, container.NewHBox(grid, renderSamples(k.Samples)))
+	return container.NewVBox(title, container.NewHBox(grid), renderSamples(k.Samples))
 }
 
 // renderPad returns pad i, holding sample s, outlined in the pad's colour
@@ -182,7 +183,10 @@ func renderSamples(samples [16]kit.Sample) fyne.CanvasObject {
 		}
 		lines = append(lines, segment(text, c, theme.SizeNameCaptionText, false))
 	}
-	return widget.NewRichText(lines...)
+	text := widget.NewRichText(lines...)
+	// Long names are cut, so they don't widen the panel.
+	text.Truncation = fyne.TextTruncateEllipsis
+	return text
 }
 
 // renderWarnings returns what may be wrong with what scan found, or nil.
@@ -219,7 +223,7 @@ func renderLegend() fyne.CanvasObject {
 	dim := theme.ColorNamePlaceHolder
 	size := theme.SizeNameText
 	text := widget.NewRichText(
-		segment(lang.L("Each grid is a kit's 16 pads, next to its samples and their lengths."), dim, size, false),
+		segment(lang.L("Each grid is a kit's 16 pads, above its samples and their lengths."), dim, size, false),
 		inline(segment(lang.L("On the pads, a sample's name is"), dim, size, false)),
 		inline(segment(" "+lang.L("green")+" ", colorMatched, size, true)),
 		inline(segment(lang.L("on a pad of its type,"), dim, size, false)),

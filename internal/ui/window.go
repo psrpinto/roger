@@ -21,6 +21,7 @@ import (
 	"github.com/psrpinto/roger-companion/internal/tools/browser"
 	"github.com/psrpinto/roger-companion/internal/tools/expmkr"
 	"github.com/psrpinto/roger-companion/internal/tools/shell"
+	"github.com/psrpinto/roger-companion/internal/ui/activity"
 	"github.com/psrpinto/roger-companion/internal/ui/devices"
 	"github.com/psrpinto/roger-companion/internal/ui/dialogs"
 	"github.com/psrpinto/roger-companion/internal/ui/home"
@@ -42,6 +43,9 @@ type Window struct {
 	devices  *devices.Screen
 	tools    []home.Tool
 	home     *home.Home
+	// activity shows the work the tools do, over every view, and lists it
+	// from its button in the top bar.
+	activity *activity.Center
 	// permissions is the Permissions section of Settings, or nil on systems
 	// that ask for none.
 	permissions *permissions.Status
@@ -85,6 +89,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	w.updateDot.CornerRadius = 4
 	settingsCorner := container.NewStack(settingsButton, container.NewPadded(container.NewVBox(container.NewHBox(layout.NewSpacer(), w.updateDot))))
 	w.devicesButton = devices.NewButton(w.ShowDevices)
+	w.activity = activity.New(fyne.Do)
 	w.backButton = widget.NewButtonWithIcon("", theme.NavigateBackIcon(), w.goBack)
 	w.backButton.Importance = widget.LowImportance
 	w.titleText = &widget.TextSegment{Style: widget.RichTextStyle{
@@ -97,7 +102,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	// below the middle of their line, so the arrow is moved down to them.
 	lowered := layout.NewCustomPaddedLayout(theme.Padding(), 0, 0, 0)
 	w.title = container.NewHBox(container.New(lowered, w.backButton), w.titleName)
-	w.bar = container.NewBorder(nil, nil, container.NewStack(w.wordmark, w.title), container.NewHBox(w.devicesButton, settingsCorner))
+	w.bar = container.NewBorder(nil, nil, container.NewStack(w.wordmark, w.title), container.NewHBox(w.devicesButton, w.activity.Button(), settingsCorner))
 	top := container.NewVBox(w.bar, widget.NewSeparator())
 
 	w.devices = devices.New(ctx, a, w.setDevice, w.ShowDevices, func(client *mpc.Client) {
@@ -106,10 +111,17 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 			w.home.SetClient(client)
 		}
 	})
+	// Each tool's work shows in the activity under its name, in its colour.
+	browserActivity := w.activity.Source(lang.L("Browser"), apptheme.ColorNameYellow)
+	expmkrActivity := w.activity.Source(lang.L("Expansion maker"), apptheme.ColorNamePurple)
 	w.tools = []home.Tool{
-		{Name: lang.L("Browser"), Icon: browser.Icon(), Color: apptheme.ColorNameYellow, New: browser.New},
+		{Name: lang.L("Browser"), Icon: browser.Icon(), Color: apptheme.ColorNameYellow, New: func(c *mpc.Client) fyne.CanvasObject {
+			return browser.New(c, browserActivity)
+		}},
 		{Name: lang.L("Shell"), Icon: shell.Icon(), Color: apptheme.ColorNameBlue, New: shell.New},
-		{Name: lang.L("Expansion maker"), Icon: expmkr.Icon(), Color: apptheme.ColorNamePurple, New: expmkr.New, Offline: true},
+		{Name: lang.L("Expansion maker"), Icon: expmkr.Icon(), Color: apptheme.ColorNamePurple, New: func(c *mpc.Client) fyne.CanvasObject {
+			return expmkr.New(c, expmkrActivity)
+		}, Offline: true},
 	}
 	w.home = home.New(w.tools, w.devices.Guide(), w.devices.Guide(), w.showTool)
 	// Files dropped on the window go to the tool open, if it takes them.
@@ -124,7 +136,8 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 
 	minSize := canvas.NewRectangle(color.Transparent)
 	minSize.SetMinSize(fyne.NewSize(640, 480))
-	w.SetContent(container.NewStack(minSize, container.NewBorder(top, nil, nil, nil, w.body)))
+	// The activity's cards show over every view, under the top bar.
+	w.SetContent(container.NewStack(minSize, container.NewBorder(top, nil, nil, nil, container.NewStack(w.body, w.activity.Layer()))))
 
 	// Fyne moves an item labelled exactly "Settings…" into the macOS app
 	// menu, so the label isn't translated.
@@ -145,9 +158,13 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		viewItems = append(viewItems, item)
 	}
 	viewItems = append(viewItems, fyne.NewMenuItemSeparator(), w.backItem)
-	// Keys only reach the canvas while no widget has focus. A dialog
-	// takes them first: Esc dismisses it, as its Cancel button would.
+	// Keys only reach the canvas while no widget has focus. The activity's
+	// list, then a dialog, take them first: Esc closes the list, or
+	// dismisses the dialog, as its Cancel button would.
 	w.Canvas().SetOnTypedKey(func(e *fyne.KeyEvent) {
+		if w.activity.TypedKey(e) {
+			return
+		}
 		if !dialogs.TypedKey(w.Canvas(), e) && e.Name == fyne.KeyEscape {
 			w.goBack()
 		}

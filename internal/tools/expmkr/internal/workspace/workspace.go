@@ -9,6 +9,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/config"
 	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/examples"
@@ -31,18 +33,75 @@ type Workspace struct {
 	Templates         xpm.Templates
 }
 
-// Open opens the workspace in dir. It creates the folders, the config and
-// the templates that aren't there yet.
+// State is what a folder is to the expansion maker.
+type State int
+
+const (
+	// Missing is a folder that isn't there.
+	Missing State = iota
+	// Empty is a folder with nothing in it but hidden files, such as
+	// Finder's .DS_Store.
+	Empty
+	// Other is a folder with files in it that isn't a workspace.
+	Other
+	// Ready is a workspace: it has a config and a Kits folder.
+	Ready
+)
+
+// ErrNotWorkspace says a folder isn't a workspace.
+var ErrNotWorkspace = errors.New("not a workspace")
+
+// Inspect returns what dir is to the expansion maker.
+func Inspect(dir string) (State, error) {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Missing, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	if !slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return !strings.HasPrefix(e.Name(), ".") }) {
+		return Empty, nil
+	}
+	cfg, cfgErr := os.Stat(filepath.Join(dir, config.File))
+	kits, kitsErr := os.Stat(filepath.Join(dir, KitsDir))
+	if cfgErr == nil && !cfg.IsDir() && kitsErr == nil && kits.IsDir() {
+		return Ready, nil
+	}
+	return Other, nil
+}
+
+// Create makes dir a workspace, and opens it. It creates dir, then the
+// folders, the config and the templates that aren't there yet, and changes
+// nothing that is.
+func Create(dir string) (*Workspace, error) {
+	if err := os.MkdirAll(filepath.Join(dir, KitsDir), 0o755); err != nil {
+		return nil, fmt.Errorf("creating directory %s: %w", dir, err)
+	}
+	if _, err := config.LoadOrCreate(dir); err != nil {
+		return nil, err
+	}
+	return Open(dir)
+}
+
+// Open opens the workspace in dir. It creates its Output folder and its
+// templates if they aren't there, and returns ErrNotWorkspace if dir isn't a
+// workspace.
 func Open(dir string) (*Workspace, error) {
+	state, err := Inspect(dir)
+	if err != nil {
+		return nil, err
+	}
+	if state != Ready {
+		return nil, ErrNotWorkspace
+	}
 	w := &Workspace{
 		Dir:    dir,
 		Kits:   filepath.Join(dir, KitsDir),
 		Output: filepath.Join(dir, OutputDir),
 	}
-	for _, d := range []string{dir, w.Kits, w.Output} {
-		if err := os.MkdirAll(d, 0o755); err != nil {
-			return nil, fmt.Errorf("creating directory %s: %w", d, err)
-		}
+	if err := os.MkdirAll(w.Output, 0o755); err != nil {
+		return nil, fmt.Errorf("creating directory %s: %w", w.Output, err)
 	}
 
 	cfg, err := config.LoadOrCreate(dir)
@@ -62,6 +121,21 @@ func Open(dir string) (*Workspace, error) {
 	}
 	w.Templates = xpm.LoadTemplates(dir)
 	return w, nil
+}
+
+// IsPack says whether dir is a pack: a folder right in Kits.
+func (w *Workspace) IsPack(dir string) bool {
+	return filepath.Dir(dir) == w.Kits
+}
+
+// PackOf returns the pack dir is in, or is, or "" if it's in none.
+func (w *Workspace) PackOf(dir string) string {
+	rel, err := filepath.Rel(w.Kits, dir)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return ""
+	}
+	first, _, _ := strings.Cut(rel, string(filepath.Separator))
+	return filepath.Join(w.Kits, first)
 }
 
 // Packs returns the folders of the packs in Kits.

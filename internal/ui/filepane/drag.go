@@ -1,4 +1,4 @@
-package browser
+package filepane
 
 import (
 	"image/color"
@@ -21,7 +21,7 @@ var dragOffset = fyne.NewDelta(16, 8)
 
 // dragged drags the items selected, after selecting item id alone if it isn't
 // selected, as Finder and Explorer do. e says where the pointer is.
-func (p *pane) dragged(id widget.ListItemID, e *fyne.DragEvent) {
+func (p *Pane) dragged(id widget.ListItemID, e *fyne.DragEvent) {
 	if p.dragging == nil {
 		if !p.selected[id] {
 			p.tapped(id, 0)
@@ -38,7 +38,7 @@ func (p *pane) dragged(id widget.ListItemID, e *fyne.DragEvent) {
 }
 
 // dragEnded drops the items dragged where the pointer was last.
-func (p *pane) dragEnded() {
+func (p *Pane) dragEnded() {
 	items := p.dragging
 	p.dragging = nil
 	if items != nil && p.onDrop != nil {
@@ -50,7 +50,7 @@ func (p *pane) dragEnded() {
 // pane, shown by what's at pos, of size size, in the canvas: the pane's list,
 // a folder in it, or a breadcrumb.
 type dropTarget struct {
-	pane *pane
+	pane *Pane
 	dir  string
 	pos  fyne.Position
 	size fyne.Size
@@ -59,7 +59,7 @@ type dropTarget struct {
 // showDropTarget outlines the part of the pane at pos, of size size, in the
 // canvas, where what's dragged would go if dropped, or hides the outline if
 // shown is false.
-func (p *pane) showDropTarget(shown bool, pos fyne.Position, size fyne.Size) {
+func (p *Pane) showDropTarget(shown bool, pos fyne.Position, size fyne.Size) {
 	if !shown {
 		show(p.target, false)
 		return
@@ -89,7 +89,7 @@ func newDropTarget() (*canvas.Rectangle, *fyne.Container) {
 // itemAt returns the item at at, a position in the canvas, and where its row
 // is, cut to the list, if there's one there. It asks the rows the list shows
 // where they are, rather than working it out from the List's layout.
-func (p *pane) itemAt(at fyne.Position) (id widget.ListItemID, pos fyne.Position, size fyne.Size, ok bool) {
+func (p *Pane) itemAt(at fyne.Position) (id widget.ListItemID, pos fyne.Position, size fyne.Size, ok bool) {
 	if !p.list.Visible() {
 		return 0, pos, size, false
 	}
@@ -165,26 +165,52 @@ func (d *dragCard) hide() {
 	d.card.Hide()
 }
 
+// Group links panes, so that items dragged from one are copied to another,
+// or to a folder in it, by its copier, and moved to a folder in the pane
+// they're from. It shows what's dragged in its layer, over the panes. It's
+// only used on the UI goroutine.
+type Group struct {
+	panes  []*Pane
+	copier *Copier
+	drag   *dragCard
+}
+
+// NewGroup links panes, whose copies copier makes.
+func NewGroup(copier *Copier, panes ...*Pane) *Group {
+	g := &Group{panes: panes, copier: copier, drag: newDragCard()}
+	for _, p := range panes {
+		p.onDrag = func(items []files.Entry, at fyne.Position) { g.dragged(p, items, at) }
+		p.onDrop = func(items []files.Entry, at fyne.Position) { g.dropped(p, items, at) }
+	}
+	return g
+}
+
+// Layer returns the layer that shows what's dragged, to stack over the
+// panes, covering them all.
+func (g *Group) Layer() fyne.CanvasObject {
+	return g.drag.layer
+}
+
 // dragged shows items, dragged from from, at at, a position in the canvas,
 // and where they'd go if dropped there, if they can.
-func (v *view) dragged(from *pane, items []files.Entry, at fyne.Position) {
-	v.drag.show(items, at)
-	t, ok := v.targetAt(from, items, at)
-	ok = ok && t.pane.writableAt(t.dir) && (t.pane != from || from.readOnlyOf(items) == nil)
-	for _, p := range []*pane{v.local, v.remote} {
+func (g *Group) dragged(from *Pane, items []files.Entry, at fyne.Position) {
+	g.drag.show(items, at)
+	t, ok := g.targetAt(from, items, at)
+	ok = ok && t.pane.WritableAt(t.dir) && (t.pane != from || from.readOnlyOf(items) == nil)
+	for _, p := range g.panes {
 		p.showDropTarget(ok && p == t.pane, t.pos, t.size)
 	}
 }
 
 // dropped copies items, dragged from from and dropped at at, a position in
-// the canvas, to the folder there in the other pane, or moves them to the
+// the canvas, to the folder there in another pane, or moves them to the
 // folder there in the same pane.
-func (v *view) dropped(from *pane, items []files.Entry, at fyne.Position) {
-	v.drag.hide()
-	for _, p := range []*pane{v.local, v.remote} {
+func (g *Group) dropped(from *Pane, items []files.Entry, at fyne.Position) {
+	g.drag.hide()
+	for _, p := range g.panes {
 		p.showDropTarget(false, fyne.Position{}, fyne.Size{})
 	}
-	t, ok := v.targetAt(from, items, at)
+	t, ok := g.targetAt(from, items, at)
 	if !ok {
 		return
 	}
@@ -196,15 +222,15 @@ func (v *view) dropped(from *pane, items []files.Entry, at fyne.Position) {
 	for i, e := range items {
 		paths[i] = from.fs.Join(from.dir, e.Name)
 	}
-	v.drop(from, paths, t.pane, t.dir)
+	g.copier.Drop(from.fs, paths, t.pane, t.dir)
 }
 
 // targetAt returns where items, dragged from from, would go if dropped at at,
 // a position in the canvas: the folder of the breadcrumb there, or the folder
-// there in a pane's list, or else the folder the other pane shows. Items
+// there in a pane's list, or else the folder the pane there shows. Items
 // dropped on themselves, or on the folder they're in, go nowhere.
-func (v *view) targetAt(from *pane, items []files.Entry, at fyne.Position) (dropTarget, bool) {
-	to := v.paneAt(at)
+func (g *Group) targetAt(from *Pane, items []files.Entry, at fyne.Position) (dropTarget, bool) {
+	to := g.paneAt(at)
 	if to == nil || to.dir == "" {
 		return dropTarget{}, false
 	}
@@ -224,9 +250,9 @@ func (v *view) targetAt(from *pane, items []files.Entry, at fyne.Position) (drop
 }
 
 // paneAt returns the pane at at, a position in the canvas, or nil.
-func (v *view) paneAt(at fyne.Position) *pane {
+func (g *Group) paneAt(at fyne.Position) *Pane {
 	d := fyne.CurrentApp().Driver()
-	for _, p := range []*pane{v.local, v.remote} {
+	for _, p := range g.panes {
 		if inside(at, d.AbsolutePositionForObject(p), p.Size()) {
 			return p
 		}
@@ -237,13 +263,13 @@ func (v *view) paneAt(at fyne.Position) *pane {
 // move moves items, in the folder shown, to dir, stopping at the first it
 // can't. It doesn't move them out of a read-only place, or into one, and
 // says so.
-func (p *pane) move(items []files.Entry, dir string) {
-	if r := p.readOnlyAt(dir); r != nil {
-		p.showStatus(lang.L("Can't move to {{.Place}}: it's read-only.", map[string]any{"Place": r.name}))
+func (p *Pane) move(items []files.Entry, dir string) {
+	if r := p.ReadOnlyAt(dir); r != nil {
+		p.ShowStatus(lang.L("Can't move to {{.Place}}: it's read-only.", map[string]any{"Place": r.Name}))
 		return
 	}
 	if r := p.readOnlyOf(items); r != nil {
-		p.showStatus(lang.L("Can't move from {{.Place}}: it's read-only.", map[string]any{"Place": r.name}))
+		p.ShowStatus(lang.L("Can't move from {{.Place}}: it's read-only.", map[string]any{"Place": r.Name}))
 		return
 	}
 	src := p.dir
@@ -259,9 +285,9 @@ func (p *pane) move(items []files.Entry, dir string) {
 
 // readOnlyOf returns the read-only place one of items, in the folder shown,
 // is in, or nil if none is.
-func (p *pane) readOnlyOf(items []files.Entry) *place {
+func (p *Pane) readOnlyOf(items []files.Entry) *Place {
 	for _, e := range items {
-		if r := p.readOnlyAt(p.fs.Join(p.dir, e.Name)); r != nil {
+		if r := p.ReadOnlyAt(p.fs.Join(p.dir, e.Name)); r != nil {
 			return r
 		}
 	}
