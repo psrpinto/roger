@@ -1,5 +1,5 @@
-// Package settings is the Settings view: updates, the release notes, the
-// tools' settings, permissions and information about the app.
+// Package settings is the Settings view: updates, the release notes,
+// permissions, information about the app and the tools' settings.
 package settings
 
 import (
@@ -15,63 +15,148 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-// NewView returns the Settings view. browser is the Browser section, and
-// permissions the Permissions section, or nil on systems that ask for none.
-func NewView(a fyne.App, updates *Updates, browser, permissions fyne.CanvasObject) fyne.CanvasObject {
-	sections := []section{
-		{lang.L("Updates"), theme.DownloadIcon(), updates.View()},
-		{lang.L("Browser"), theme.FolderIcon(), browser},
-	}
+// ToolSection is a tool's section of Settings.
+type ToolSection struct {
+	Name string
+	Icon fyne.Resource
+	// Color is the theme colour the tool's icon and name are drawn in.
+	Color fyne.ThemeColorName
+	// View is the tool's settings, or nil if it has none.
+	View fyne.CanvasObject
+}
+
+// View is the Settings view: a sidebar of sections, the app's then the
+// tools', and the section selected.
+type View struct {
+	content fyne.CanvasObject
+	nav     *widget.List
+	// firstTool is the row of the first tool's section, and selected the
+	// row selected.
+	firstTool, selected int
+}
+
+// NewView returns the Settings view. permissions is the Permissions section,
+// or nil on systems that ask for none, and tools the tools' sections, listed
+// under a header.
+func NewView(a fyne.App, updates *Updates, permissions fyne.CanvasObject, tools []ToolSection) *View {
+	rows := []row{{name: lang.L("Updates"), icon: theme.DownloadIcon(), view: updates.View()}}
 	if permissions != nil {
-		sections = append(sections, section{lang.L("Permissions"), theme.VisibilityIcon(), permissions})
+		rows = append(rows, row{name: lang.L("Permissions"), icon: theme.VisibilityIcon(), view: permissions})
 	}
-	sections = append(sections, section{lang.L("About"), theme.InfoIcon(), aboutView(a)})
+	rows = append(rows, row{name: lang.L("About"), icon: theme.InfoIcon(), view: aboutView(a)})
+	v := &View{}
+	if len(tools) > 0 {
+		rows = append(rows, row{name: lang.L("Tools"), header: true})
+		v.firstTool = len(rows)
+		for _, t := range tools {
+			view := t.View
+			if view == nil {
+				view = widget.NewLabel(lang.L("No settings yet."))
+			}
+			rows = append(rows, row{name: t.Name, icon: t.Icon, color: t.Color, view: view})
+		}
+	}
 	content := container.NewStack()
-	selected := widget.ListItemID(-1)
-	nav := widget.NewList(
-		func() int { return len(sections) },
+	v.selected = -1
+	v.nav = widget.NewList(
+		func() int { return len(rows) },
 		func() fyne.CanvasObject {
 			// Inset the row so the icon isn't at the edge of the highlight.
 			inset := layout.NewCustomPaddedLayout(0, 0, theme.Padding(), 0)
-			return container.New(inset, container.NewHBox(widget.NewIcon(nil), widget.NewLabel("")))
+			return container.New(inset, container.NewHBox(widget.NewIcon(nil), widget.NewRichText(&widget.TextSegment{})))
 		},
-		func(i widget.ListItemID, row fyne.CanvasObject) {
-			objects := row.(*fyne.Container).Objects[0].(*fyne.Container).Objects
-			icon, label := objects[0].(*widget.Icon), objects[1].(*widget.Label)
-			// The selected section is drawn in bold, in the accent.
-			label.TextStyle.Bold = i == selected
-			if i == selected {
-				icon.SetResource(theme.NewPrimaryThemedResource(sections[i].icon))
-				label.Importance = widget.HighImportance
-			} else {
-				icon.SetResource(sections[i].icon)
-				label.Importance = widget.MediumImportance
-			}
-			label.SetText(sections[i].name)
+		func(i widget.ListItemID, o fyne.CanvasObject) {
+			objects := o.(*fyne.Container).Objects[0].(*fyne.Container).Objects
+			rows[i].render(objects[0].(*widget.Icon), objects[1].(*widget.RichText), i == v.selected)
 		},
 	)
-	nav.HideSeparators = true
-	nav.OnSelected = func(i widget.ListItemID) {
-		previous := selected
-		selected = i
-		nav.RefreshItem(previous)
-		nav.RefreshItem(i)
-		content.Objects = []fyne.CanvasObject{container.NewVScroll(container.NewPadded(sections[i].view))}
+	v.nav.HideSeparators = true
+	v.nav.OnSelected = func(i widget.ListItemID) {
+		// The header isn't a section: the one selected before stays.
+		if rows[i].header {
+			if v.selected >= 0 {
+				v.nav.Select(v.selected)
+			} else {
+				v.nav.Unselect(i)
+			}
+			return
+		}
+		previous := v.selected
+		v.selected = i
+		v.nav.RefreshItem(previous)
+		v.nav.RefreshItem(i)
+		content.Objects = []fyne.CanvasObject{container.NewVScroll(container.NewPadded(rows[i].view))}
 		content.Refresh()
 	}
-	nav.Select(0)
+	v.nav.Select(0)
 
 	width := canvas.NewRectangle(color.Transparent)
 	width.SetMinSize(fyne.NewSize(180, 0))
-	sidebar := container.NewBorder(nil, nil, nil, widget.NewSeparator(), container.NewStack(width, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Padding(), theme.Padding()), nav)))
-	return container.NewBorder(nil, nil, sidebar, nil, content)
+	sidebar := container.NewBorder(nil, nil, nil, widget.NewSeparator(), container.NewStack(width, container.New(layout.NewCustomPaddedLayout(0, 0, theme.Padding(), theme.Padding()), v.nav)))
+	v.content = container.NewBorder(nil, nil, sidebar, nil, content)
+	return v
 }
 
-// section is a part of Settings, listed in its sidebar.
-type section struct {
+// Content returns the view's content.
+func (v *View) Content() fyne.CanvasObject {
+	return v.content
+}
+
+// ShowTool selects tool i's section.
+func (v *View) ShowTool(i int) {
+	v.nav.Select(v.firstTool + i)
+}
+
+// Selected returns the tool whose section is selected, or -1.
+func (v *View) Selected() int {
+	if v.selected < v.firstTool {
+		return -1
+	}
+	return v.selected - v.firstTool
+}
+
+// row is a line of the Settings sidebar: a section, or the header of the
+// tools' sections.
+type row struct {
 	name string
 	icon fyne.Resource
-	view fyne.CanvasObject
+	// color is the theme colour a tool's icon and name are drawn in, or
+	// empty for the app's sections, drawn in the accent while selected.
+	color fyne.ThemeColorName
+	view  fyne.CanvasObject
+	// header is set for the header, which has no icon or view.
+	header bool
+}
+
+// render shows the row in icon and text. The selected section is drawn in
+// bold, in its colour: the accent for the app's sections, its own for a
+// tool's, whose icon is always in its colour.
+func (r row) render(icon *widget.Icon, text *widget.RichText, selected bool) {
+	seg := text.Segments[0].(*widget.TextSegment)
+	seg.Text = r.name
+	seg.Style = widget.RichTextStyleInline
+	seg.Style.TextStyle.Bold = selected
+	switch {
+	case r.header:
+		icon.Hide()
+		seg.Style.ColorName = theme.ColorNamePlaceHolder
+		seg.Style.SizeName = theme.SizeNameCaptionText
+		seg.Style.TextStyle.Bold = true
+	case r.color != "":
+		icon.Show()
+		icon.SetResource(theme.NewColoredResource(r.icon, r.color))
+		if selected {
+			seg.Style.ColorName = r.color
+		}
+	case selected:
+		icon.Show()
+		icon.SetResource(theme.NewPrimaryThemedResource(r.icon))
+		seg.Style.ColorName = theme.ColorNamePrimary
+	default:
+		icon.Show()
+		icon.SetResource(r.icon)
+	}
+	text.Refresh()
 }
 
 // aboutView shows the version, the build, the licence and the source.

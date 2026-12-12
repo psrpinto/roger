@@ -39,10 +39,17 @@ type Window struct {
 	updates  *settings.Updates
 	releases []changelog.Release
 	body     *fyne.Container
-	settings fyne.CanvasObject
-	devices  *devices.Screen
-	tools    []home.Tool
-	home     *home.Home
+	settings *settings.View
+	// current shows the view shown again, or is nil while Settings or the
+	// release notes show. openTool is the tool shown, or -1.
+	current  func()
+	openTool int
+	// settingsOrigin shows the view Settings was opened from, where it goes
+	// back to.
+	settingsOrigin func()
+	devices        *devices.Screen
+	tools          []home.Tool
+	home           *home.Home
 	// activity shows the work the tools do, over every view, and lists it
 	// from its button in the top bar.
 	activity *activity.Center
@@ -119,7 +126,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	w.tools = []home.Tool{
 		{Name: lang.L("Browser"), Icon: browser.Icon(), Color: apptheme.ColorNameYellow, New: func(c *mpc.Client) fyne.CanvasObject {
 			return browser.New(c, browserActivity)
-		}},
+		}, Settings: browser.Settings(a)},
 		{Name: lang.L("Shell"), Icon: shell.Icon(), Color: apptheme.ColorNameBlue, New: shell.New},
 		{Name: lang.L("Expansion maker"), Icon: expmkr.Icon(), Color: apptheme.ColorNamePurple, New: func(c *mpc.Client) fyne.CanvasObject {
 			return expmkr.New(c, expmkrActivity)
@@ -142,7 +149,12 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		w.permissions = permissions.NewStatus(ctx, a, w.ShowDevices)
 		permissionsView = w.permissions.View()
 	}
-	w.settings = settings.NewView(a, updates, browser.Settings(a), permissionsView)
+	var toolSettings []settings.ToolSection
+	for _, t := range w.tools {
+		toolSettings = append(toolSettings, settings.ToolSection{Name: t.Name, Icon: t.Icon, Color: t.Color, View: t.Settings})
+	}
+	w.settings = settings.NewView(a, updates, permissionsView, toolSettings)
+	w.settingsOrigin = w.ShowHome
 	w.body = container.NewStack()
 
 	minSize := canvas.NewRectangle(color.Transparent)
@@ -199,9 +211,18 @@ func (w *Window) SaveSize() {
 	w.size.save(w.app.Preferences())
 }
 
-// ShowSettings shows the Settings view.
+// ShowSettings shows the Settings view, which goes back to the view it was
+// opened from. Opened from a tool, it shows the tool's section.
 func (w *Window) ShowSettings() {
-	w.show(w.settings, lang.L("Settings"), w.ShowHome)
+	// From the release notes, or from Settings itself, it keeps going back
+	// to where it was first opened from.
+	if w.current != nil {
+		w.settingsOrigin = w.current
+		if w.openTool >= 0 {
+			w.settings.ShowTool(w.openTool)
+		}
+	}
+	w.show(w.settings.Content(), lang.L("Settings"), w.settingsOrigin)
 	if w.permissions != nil {
 		w.permissions.Refresh()
 	}
@@ -217,6 +238,7 @@ func (w *Window) ShowReleaseNotes() {
 // starts the search once the app has it, until another view shows.
 func (w *Window) ShowDevices() {
 	w.show(w.devices.View(), lang.L("Devices"), w.ShowHome)
+	w.current = w.ShowDevices
 	w.devices.Shown()
 	w.hide = w.devices.Hidden
 }
@@ -235,6 +257,7 @@ func (w *Window) setDevice(name string, state mpc.State) {
 // ShowHome shows the home view, the menu of the tools.
 func (w *Window) ShowHome() {
 	w.show(w.devices.View(), "", nil)
+	w.current = w.ShowHome
 	w.devices.ShowGated(w.home.Menu())
 	w.hide = w.devices.Hidden
 }
@@ -242,6 +265,8 @@ func (w *Window) ShowHome() {
 // showTool shows tool i, a child of the home view.
 func (w *Window) showTool(i int) {
 	w.show(w.devices.View(), w.tools[i].Name, w.ShowHome)
+	w.current = func() { w.showTool(i) }
+	w.openTool = i
 	w.setTitle(w.tools[i].Name, w.tools[i].Color)
 	w.devices.ShowGated(w.home.Open(i))
 	w.home.Shown()
@@ -279,6 +304,7 @@ func (w *Window) show(view fyne.CanvasObject, name string, back func()) {
 		w.title.Show()
 	}
 	w.bar.Refresh()
+	w.current, w.openTool = nil, -1
 	w.back = back
 	w.backItem.Disabled = back == nil
 	w.MainMenu().Refresh()

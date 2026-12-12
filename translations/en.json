@@ -129,6 +129,8 @@
     "Serial {{.Serial}}": "Serial {{.Serial}}",
     "Set up": "Set up",
     "Settings": "Settings",
+    "Tools": "Tools",
+    "No settings yet.": "No settings yet.",
     "Shell": "Shell",
     "Show the MPC's system files": "Show the MPC's system files",
     "Size": "Size",

@@ -40,6 +40,9 @@ type Tool struct {
 	// with a nil client the first time it opens, kept for as long as the
 	// app runs, and never covered by the guide.
 	Offline bool
+	// Settings is the tool's section of Settings, or nil if it has no
+	// settings.
+	Settings fyne.CanvasObject
 }
 
 // shower is a tool's view that's told when it shows again.
