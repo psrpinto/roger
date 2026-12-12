@@ -9,8 +9,6 @@ import (
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
-
-	"github.com/psrpinto/roger/internal/ui/dialogs"
 )
 
 func TestNewURL(t *testing.T) {
@@ -82,56 +80,6 @@ func TestButtons(t *testing.T) {
 	}
 }
 
-// The dialog shows the kinds' buttons, which Right reaches, and Esc closes
-// it.
-func TestShow(t *testing.T) {
-	a := test.NewTempApp(t)
-	w := test.NewWindow(widget.NewLabel(""))
-	t.Cleanup(w.Close)
-	w.Resize(fyne.NewSize(800, 600))
-	New(a, nil).Show(w)
-	c := w.Canvas()
-	if c.Overlays().Top() == nil {
-		t.Fatal("no dialog shown")
-	}
-	if !dialogs.TypedKey(c, &fyne.KeyEvent{Name: fyne.KeyRight}) {
-		t.Fatal("Right went nowhere")
-	}
-	if b, ok := c.Focused().(*dialogs.Button); !ok || b.Text != lang.L("Report a bug") {
-		t.Errorf("Right focused %v, want Report a bug", c.Focused())
-	}
-	c.Unfocus()
-	if !dialogs.TypedKey(c, &fyne.KeyEvent{Name: fyne.KeyEscape}) || c.Overlays().Top() != nil {
-		t.Error("Esc didn't close the dialog")
-	}
-}
-
-// A kind's button in the dialog opens its discussion and closes the dialog.
-func TestShowOpens(t *testing.T) {
-	a := &openApp{App: test.NewTempApp(t)}
-	w := test.NewWindow(widget.NewLabel(""))
-	t.Cleanup(w.Close)
-	w.Resize(fyne.NewSize(800, 600))
-	New(a, nil).Show(w)
-	c := w.Canvas()
-	var idea *dialogs.Button
-	for _, o := range test.LaidOutObjects(c.Overlays().Top()) {
-		if b, ok := o.(*dialogs.Button); ok && b.Text == lang.L("Propose a feature") {
-			idea = b
-		}
-	}
-	if idea == nil {
-		t.Fatal("no Propose a feature button")
-	}
-	test.Tap(idea)
-	if len(a.opened) != 1 || a.opened[0].Query().Get("category") != string(Idea) {
-		t.Errorf("opened %v, want an idea", a.opened)
-	}
-	if c.Overlays().Top() != nil {
-		t.Error("the dialog stayed open")
-	}
-}
-
 func findButton(t *testing.T, o fyne.CanvasObject, label string) *widget.Button {
 	t.Helper()
 	for _, o := range test.LaidOutObjects(o) {
@@ -143,16 +91,16 @@ func findButton(t *testing.T, o fyne.CanvasObject, label string) *widget.Button 
 	return nil
 }
 
-// The × under the menu hides the line for good, and says where feedback can
-// still be sent from.
+// The × under the menu hides the line for good, and says in a dialog that
+// feedback is still in Settings, linked to it.
 func TestFooterDismissed(t *testing.T) {
 	a := test.NewTempApp(t)
 	w := test.NewWindow(widget.NewLabel(""))
 	t.Cleanup(w.Close)
 	w.Resize(fyne.NewSize(800, 600))
 	f := New(a, nil)
-	relaid := 0
-	footer := f.Footer(w, func() {}, func() { relaid++ })
+	relaid, shown := 0, 0
+	footer := f.Footer(w, func() { shown++ }, func() { relaid++ })
 	w.SetContent(footer)
 	if !footer.Visible() {
 		t.Fatal("the footer is hidden before it's dismissed")
@@ -170,8 +118,26 @@ func TestFooterDismissed(t *testing.T) {
 	if footer.Visible() || relaid != 1 {
 		t.Errorf("after ×, footer shown %v, laid out again %d times", footer.Visible(), relaid)
 	}
-	if c := w.Canvas(); c.Overlays().Top() == nil {
-		t.Error("nothing says where feedback can still be sent from")
+	c := w.Canvas()
+	if c.Overlays().Top() == nil {
+		t.Fatal("nothing says where feedback can still be sent from")
+	}
+	var link *widget.HyperlinkSegment
+	for _, o := range test.LaidOutObjects(c.Overlays().Top()) {
+		if r, ok := o.(*widget.RichText); ok {
+			for _, seg := range r.Segments {
+				if l, ok := seg.(*widget.HyperlinkSegment); ok {
+					link = l
+				}
+			}
+		}
+	}
+	if link == nil {
+		t.Fatal("no link to Settings")
+	}
+	link.OnTapped()
+	if shown != 1 || c.Overlays().Top() != nil {
+		t.Errorf("the link showed feedback %d times, left the dialog shown %v", shown, c.Overlays().Top() != nil)
 	}
 	if f.Footer(w, func() {}, func() {}).Visible() {
 		t.Error("the footer shows again once dismissed")

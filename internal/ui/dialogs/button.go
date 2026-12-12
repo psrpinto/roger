@@ -21,9 +21,8 @@ const (
 )
 
 // Button is a dialog's button that the keyboard can reach. While it has the
-// focus, Left and Right (or Up and Down) move the focus to the button next to
-// it, Return and Space press it, and Esc dismisses the dialog on top, as the
-// window does
+// focus, Left and Right move the focus to the button next to it, Return and
+// Space press it, and Esc dismisses the dialog on top, as the window does
 // while nothing has the focus. A ring in the accent shows the focus, as a
 // focused entry's border does: Fyne marks a focused button only by tinting it
 // with the focus colour, a translucent accent, so a focused red button looked
@@ -60,34 +59,11 @@ func SetButtons(d *dialog.CustomDialog, buttons ...*Button) {
 	d.SetButtons(objects)
 }
 
-// Row lays buttons out side by side for a dialog's content, with room for
-// the focus ring around each, as SetButtons leaves between a dialog's own.
-func Row(buttons ...*Button) fyne.CanvasObject {
-	margin := float32(ringGap + ringWidth)
-	row := container.NewHBox()
-	for _, b := range buttons {
-		row.Add(container.New(layout.NewCustomPaddedLayout(margin, margin, margin, margin), b))
-	}
-	return row
-}
-
-// Link makes the arrow keys move the focus between buttons in d's content,
-// in order, as SetButtons does for a dialog's own buttons, and gives the
-// first or the last of them the focus when Right or Left is pressed while
-// nothing in d has it.
-func Link(d dialog.Dialog, buttons ...*Button) {
-	row := slices.Clone(buttons)
-	for _, b := range row {
-		b.row = &row
-	}
-	rows[d] = row
-}
-
 func (b *Button) TypedKey(e *fyne.KeyEvent) {
 	switch e.Name {
-	case fyne.KeyLeft, fyne.KeyUp:
+	case fyne.KeyLeft:
 		b.focusNext(-1)
-	case fyne.KeyRight, fyne.KeyDown:
+	case fyne.KeyRight:
 		b.focusNext(1)
 	case fyne.KeyReturn, fyne.KeyEnter:
 		b.Tapped(nil)

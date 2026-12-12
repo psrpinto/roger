@@ -76,7 +76,7 @@ type Window struct {
 	// help. Each is enabled only while its tool shows.
 	helpButton *widget.Button
 	helpItems  []*fyne.MenuItem
-	// feedbackButton opens the feedback dialog. It isn't in a tool's colour:
+	// feedbackButton opens Settings › Feedback. It isn't in a tool's colour:
 	// feedback is about the whole app.
 	feedbackButton *widget.Button
 	// settingsButton opens Settings, in the open tool's colour while one is
@@ -90,7 +90,8 @@ type Window struct {
 	// devicesButton shows the active device's name, and whether the app is
 	// connected to it.
 	devicesButton *devices.Button
-	// feedback opens new discussions on the app's GitHub Discussions.
+	// feedback opens new discussions on the app's GitHub Discussions, from
+	// Settings › Feedback.
 	feedback *feedback.Feedback
 	// size keeps the window's size until the app quits.
 	size *sizeKeeper
@@ -207,8 +208,8 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		w.toolItems = append(w.toolItems, item)
 	}
 	viewItems = append(viewItems, fyne.NewMenuItemSeparator(), w.backItem)
-	// The Help menu opens the help of the tool shown, and the feedback
-	// dialog. Fyne makes a menu labelled exactly "Help" the macOS Help menu,
+	// The Help menu opens the help of the tool shown, and Settings ›
+	// Feedback. Fyne makes a menu labelled exactly "Help" the macOS Help menu,
 	// so the label isn't translated.
 	var helpItems []*fyne.MenuItem
 	for i, tool := range w.tools {
@@ -408,9 +409,11 @@ func (w *Window) showHelp(i int) {
 	}
 }
 
-// showFeedback shows the feedback dialog.
+// showFeedback shows Settings › Feedback, which goes back to where it was
+// opened from, as Settings does.
 func (w *Window) showFeedback() {
-	w.feedback.Show(w.Window)
+	w.ShowSettings()
+	w.settings.ShowFeedback()
 }
 
 // goBack leaves the view shown, unless it's the home view.

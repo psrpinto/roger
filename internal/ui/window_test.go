@@ -112,15 +112,19 @@ func TestHelpWhileToolShows(t *testing.T) {
 	}
 }
 
-// The feedback dialog opens from the top bar, the Help menu and the home
-// view's footer, wherever the window is.
+// Settings › Feedback opens from the top bar, the Help menu and the home
+// view's footer, wherever the window is, and goes back there.
 func TestFeedback(t *testing.T) {
 	w := newTestWindow(t)
-	assertOpens := func(how string, open func()) {
+	assertOpens := func(how string, open func(), back string) {
 		t.Helper()
 		open()
-		if !dialogs.DismissTop() {
-			t.Errorf("%s: no feedback shown", how)
+		if w.titleText.Text != "Settings" || !hasButton(w.body, lang.L("Report a bug")) {
+			t.Errorf("%s: shows %q, want Settings › Feedback", how, w.titleText.Text)
+		}
+		w.goBack()
+		if w.titleText.Text != back {
+			t.Errorf("%s: back on %q, want %q", how, w.titleText.Text, back)
 		}
 	}
 	var item *fyne.MenuItem
@@ -137,45 +141,52 @@ func TestFeedback(t *testing.T) {
 		t.Fatal("no Send Feedback… in the Help menu")
 	}
 	for _, view := range []struct {
-		name string
-		show func()
-	}{{"home", w.ShowHome}, {"a tool", func() { w.showTool(0) }}, {"Settings", w.ShowSettings}} {
+		name, title string
+		show        func()
+	}{{"home", "", w.ShowHome}, {"a tool", w.tools[0].Name, func() { w.showTool(0) }}} {
 		view.show()
 		if item.Disabled {
 			t.Errorf("%s: Send Feedback… disabled", view.name)
 		}
-		assertOpens(view.name+", top bar", func() { test.Tap(w.feedbackButton) })
-		assertOpens(view.name+", Help menu", item.Action)
+		assertOpens(view.name+", top bar", func() { test.Tap(w.feedbackButton) }, view.title)
+		view.show()
+		assertOpens(view.name+", Help menu", item.Action, view.title)
 	}
 
 	w.ShowHome()
-	var footer *widget.Button
+	var send, dismiss *widget.Button
 	for _, o := range test.LaidOutObjects(w.home.Menu()) {
-		if b, ok := o.(*widget.Button); ok && b.Text == lang.L("Send feedback") {
-			footer = b
+		if b, ok := o.(*widget.Button); ok {
+			switch {
+			case b.Text == lang.L("Send feedback"):
+				send = b
+			case b.Text == "" && b.Icon != nil && b.Icon.Name() == theme.CancelIcon().Name():
+				dismiss = b
+			}
 		}
 	}
-	if footer == nil {
-		t.Fatal("no Send feedback under the menu")
+	if send == nil || dismiss == nil {
+		t.Fatal("no Send feedback or × under the menu")
 	}
-	assertOpens("footer", func() { test.Tap(footer) })
+	assertOpens("footer", func() { test.Tap(send) }, "")
 
 	// Dismissed, the footer leaves its room to the menu.
-	var dismiss *widget.Button
-	for _, o := range test.LaidOutObjects(w.home.Menu()) {
-		if b, ok := o.(*widget.Button); ok && b.Text == "" && b.Icon != nil && b.Icon.Name() == theme.CancelIcon().Name() {
-			dismiss = b
-		}
-	}
-	if dismiss == nil {
-		t.Fatal("no × on the footer")
-	}
 	test.Tap(dismiss)
 	dialogs.DismissTop()
 	menu := w.home.Menu()
 	if scroll := menu.(*fyne.Container).Objects[0]; scroll.Size().Height != menu.Size().Height {
 		t.Errorf("the menu's scroll is %v tall, want the whole %v", scroll.Size().Height, menu.Size().Height)
 	}
+}
+
+// hasButton reports whether a button labelled label is in o.
+func hasButton(o fyne.CanvasObject, label string) bool {
+	for _, o := range test.LaidOutObjects(o) {
+		if b, ok := o.(*widget.Button); ok && b.Text == label {
+			return true
+		}
+	}
+	return false
 }
 
 // Until the app has local network access, only Devices shows the gate's

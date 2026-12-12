@@ -1,6 +1,6 @@
-// Package feedback sends feedback: it opens a new discussion in the app's
-// GitHub Discussions, in the category the user picks, with the app's version,
-// the system and the MPC's model filled in.
+// Package feedback sends feedback: Settings › Feedback opens a new
+// discussion in the app's GitHub Discussions, in the category the user picks,
+// with the app's version, the system and the MPC's model filled in.
 package feedback
 
 import (
@@ -49,7 +49,7 @@ type Info struct {
 	Model string
 }
 
-// Feedback opens new discussions, from its view or its dialog.
+// Feedback opens new discussions, from its view.
 type Feedback struct {
 	app fyne.App
 	// model returns the active MPC's model, or "". It's asked each time a
@@ -73,8 +73,8 @@ var choices = []struct {
 	{"Ask for help", Question},
 }
 
-// View returns what feedback is, and under it a button for each kind. Each
-// call makes a new one, since Settings and the dialog may show at once.
+// View returns what feedback is, and under it a button for each kind, for
+// Settings.
 func (f *Feedback) View() fyne.CanvasObject {
 	problem := problemLabel()
 	buttons := container.NewHBox()
@@ -84,37 +84,15 @@ func (f *Feedback) View() fyne.CanvasObject {
 	return container.NewVBox(explanation(), buttons, problem)
 }
 
-// Show shows what feedback is in a dialog over w, as View does. A kind's
-// button closes it once the browser opens; the × at its top, a click outside
-// it and Esc close it too. The arrow keys move between the buttons.
-func (f *Feedback) Show(w fyne.Window) {
-	problem := problemLabel()
-	var d *dialogs.Closable
-	var buttons []*dialogs.Button
-	for _, c := range choices {
-		b := dialogs.NewButton(lang.L(c.label), func() {
-			if f.openOrSay(c.category, problem) {
-				d.Hide()
-			} else {
-				d.Refresh()
-			}
-		})
-		buttons = append(buttons, b)
-	}
-	d = dialogs.NewClosable(w, lang.L("Send feedback"), container.NewVBox(explanation(), dialogs.Row(buttons...), problem))
-	dialogs.Link(d, buttons...)
-	dialogs.Show(d)
-}
-
 // footerDismissedKey records that the line inviting feedback under the
 // menu was dismissed.
 const footerDismissedKey = "feedback.footerDismissed"
 
 // Footer returns a quiet line inviting feedback, outlined as one piece and
-// padded, for the bottom of the home view, with a button that calls show and a × that dismisses it for good,
-// saying in a dialog over w where feedback can still be sent from. Once
-// dismissed, the line is hidden, and relayout is called to lay out what
-// holds it again.
+// padded, for the bottom of the home view. Its button calls show, which
+// opens Settings › Feedback, and its × hides it for good, saying in a dialog
+// over w that feedback is still in Settings, with a link that calls show.
+// Once it's hidden, relayout is called to lay out what holds it again.
 func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObject {
 	text := widget.NewLabel(lang.L("Found a bug, or have an idea?"))
 	text.Importance = widget.LowImportance
@@ -126,13 +104,14 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 		f.app.Preferences().SetBool(footerDismissedKey, true)
 		footer.Hide()
 		relayout()
-		showDismissed(w)
+		showDismissed(w, show)
 	})
 	dismiss.Importance = widget.LowImportance
 	// The buttons are as faded as the text: a button's text and icon follow
 	// its importance, which has no faded one, so their theme draws the
 	// foreground in the colour a low-importance label uses.
-	line.Add(newOutline(container.NewHBox(text, container.NewThemeOverride(container.NewHBox(send, dismiss), fadedTheme{}))))
+	// The × comes first, then what it dismisses.
+	line.Add(newOutline(container.NewHBox(faded(dismiss), text, faded(send))))
 	if f.app.Preferences().Bool(footerDismissedKey) {
 		footer.Hide()
 	}
@@ -140,11 +119,22 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 }
 
 // showDismissed says, in a dialog over w, that feedback can still be sent
-// from Settings.
-func showDismissed(w fyne.Window) {
-	text := widget.NewLabel(lang.L("You can still send feedback from Settings › Feedback."))
+// from Settings, with a link to it that closes the dialog and calls show.
+func showDismissed(w fyne.Window, show func()) {
+	var d *dialogs.Closable
+	link := &widget.HyperlinkSegment{Text: lang.L("Settings › Feedback"), OnTapped: func() {
+		d.Hide()
+		show()
+	}}
+	text := widget.NewRichText(
+		&widget.TextSegment{Text: lang.L("You can still send feedback from"), Style: widget.RichTextStyleInline},
+		&widget.TextSegment{Text: " ", Style: widget.RichTextStyleInline},
+		link,
+		&widget.TextSegment{Text: ".", Style: widget.RichTextStyleInline},
+	)
 	text.Wrapping = fyne.TextWrapWord
-	dialogs.Show(dialogs.NewClosable(w, lang.L("Feedback"), text))
+	d = dialogs.NewClosable(w, lang.L("Feedback"), text)
+	dialogs.Show(d)
 }
 
 // outline draws a rounded border around its content, as the menu's tiles
@@ -187,6 +177,11 @@ func (r *outlineRenderer) applyTheme() {
 	r.border.StrokeWidth = 1
 	r.border.CornerRadius = th.Size(theme.SizeNameSelectionRadius)
 	r.border.Refresh()
+}
+
+// faded draws o's foreground in the colour a low-importance label uses.
+func faded(o fyne.CanvasObject) fyne.CanvasObject {
+	return container.NewThemeOverride(o, fadedTheme{})
 }
 
 // fadedTheme is the app's theme, with the foreground in its disabled colour.

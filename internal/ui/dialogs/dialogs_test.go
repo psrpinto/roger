@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
@@ -64,29 +63,5 @@ func TestTypedKey(t *testing.T) {
 	}
 	if len(rows) != 0 {
 		t.Error("the closed dialog's buttons are still kept")
-	}
-}
-
-// Linked buttons in a dialog's content reach each other and its own button
-// with the arrow keys, Up and Down as Left and Right.
-func TestLink(t *testing.T) {
-	test.NewTempApp(t)
-	w := test.NewTempWindow(t, widget.NewLabel(""))
-	c := w.Canvas()
-	first, second := NewButton("First", nil), NewButton("Second", nil)
-	d := dialog.NewCustomWithoutButtons("Choose", container.NewVBox(first, second), w)
-	closeButton := NewButton("Close", d.Hide)
-	SetButtons(d, closeButton)
-	Link(d, first, second, closeButton)
-	Show(d)
-	c.Focus(first)
-	for _, step := range []struct {
-		key  fyne.KeyName
-		want *Button
-	}{{fyne.KeyDown, second}, {fyne.KeyRight, closeButton}, {fyne.KeyDown, closeButton}, {fyne.KeyUp, second}, {fyne.KeyLeft, first}} {
-		c.Focused().TypedKey(&fyne.KeyEvent{Name: step.key})
-		if c.Focused() != step.want {
-			t.Errorf("%s focused %v, want %s", step.key, c.Focused(), step.want.Text)
-		}
 	}
 }

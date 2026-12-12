@@ -207,7 +207,6 @@
     "Make expansions": "Make expansions",
     "Couldn't make the expansions: {{.Error}}": "Couldn't make the expansions: {{.Error}}",
     "Made {{.Kits}} kits with {{.Samples}} samples, {{.Size}}, in the workspace's Output folder.": "Made {{.Kits}} kits with {{.Samples}} samples, {{.Size}}, in the workspace's Output folder.",
-    "Close": "Close",
     "(empty)": "(empty)",
     "{{.Pack}} has no kits: no folders with WAV files.": "{{.Pack}} has no kits: no folders with WAV files.",
     "{{.Kit}} has {{.Count}} WAV files, not 16.": "{{.Kit}} has {{.Count}} WAV files, not 16.",
@@ -288,5 +287,6 @@
     "The browser didn't open: {{.Error}}": "The browser didn't open: {{.Error}}",
     "Send Feedback…": "Send Feedback…",
     "Found a bug, or have an idea?": "Found a bug, or have an idea?",
-    "You can still send feedback from Settings › Feedback.": "You can still send feedback from Settings › Feedback."
+    "You can still send feedback from": "You can still send feedback from",
+    "Settings › Feedback": "Settings › Feedback"
 }

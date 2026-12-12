@@ -32,9 +32,9 @@ type ToolSection struct {
 type View struct {
 	content fyne.CanvasObject
 	nav     *widget.List
-	// firstTool is the row of the first tool's section, and selected the
-	// row selected.
-	firstTool, selected int
+	// firstTool is the row of the first tool's section, feedbackRow the
+	// Feedback section's, and selected the row selected.
+	firstTool, feedbackRow, selected int
 }
 
 // NewView returns the Settings view. permissions is the Permissions section,
@@ -45,11 +45,9 @@ func NewView(a fyne.App, updates *Updates, permissions, feedback fyne.CanvasObje
 	if permissions != nil {
 		rows = append(rows, row{name: lang.L("Permissions"), icon: theme.VisibilityIcon(), view: permissions})
 	}
-	rows = append(rows,
-		row{name: lang.L("About"), icon: theme.InfoIcon(), view: aboutView(a)},
-		row{name: lang.L("Feedback"), icon: appfeedback.Icon(), view: feedback},
-	)
-	v := &View{}
+	rows = append(rows, row{name: lang.L("About"), icon: theme.InfoIcon(), view: aboutView(a)})
+	v := &View{feedbackRow: len(rows)}
+	rows = append(rows, row{name: lang.L("Feedback"), icon: appfeedback.Icon(), view: feedback})
 	if len(tools) > 0 {
 		rows = append(rows, row{name: lang.L("Tools"), header: true})
 		v.firstTool = len(rows)
@@ -110,6 +108,11 @@ func (v *View) Content() fyne.CanvasObject {
 // ShowTool selects tool i's section.
 func (v *View) ShowTool(i int) {
 	v.nav.Select(v.firstTool + i)
+}
+
+// ShowFeedback selects the Feedback section.
+func (v *View) ShowFeedback() {
+	v.nav.Select(v.feedbackRow)
 }
 
 // Selected returns the tool whose section is selected, or -1.
