@@ -5,6 +5,7 @@ package feedback
 
 import (
 	_ "embed"
+	"image/color"
 	"net/url"
 	"runtime"
 	"strings"
@@ -114,7 +115,30 @@ func Footer(show func()) fyne.CanvasObject {
 	text.Importance = widget.LowImportance
 	button := widget.NewButtonWithIcon(lang.L("Send feedback"), Icon(), show)
 	button.Importance = widget.LowImportance
-	return container.NewCenter(container.NewHBox(text, button))
+	// The button is as faded as the text: a button's text and icon follow
+	// its importance, which has no faded one, so its theme draws the
+	// foreground in the colour a low-importance label uses.
+	faded := container.NewThemeOverride(button, fadedTheme{})
+	return container.NewCenter(container.NewHBox(text, faded))
+}
+
+// fadedTheme is the app's theme, with the foreground in its disabled colour.
+type fadedTheme struct{}
+
+func (fadedTheme) Color(name fyne.ThemeColorName, v fyne.ThemeVariant) color.Color {
+	if name == theme.ColorNameForeground {
+		name = theme.ColorNameDisabled
+	}
+	return appTheme().Color(name, v)
+}
+
+func (fadedTheme) Font(s fyne.TextStyle) fyne.Resource     { return appTheme().Font(s) }
+func (fadedTheme) Icon(n fyne.ThemeIconName) fyne.Resource { return appTheme().Icon(n) }
+func (fadedTheme) Size(n fyne.ThemeSizeName) float32       { return appTheme().Size(n) }
+
+// appTheme is the app's theme, whichever is set when asked.
+func appTheme() fyne.Theme {
+	return fyne.CurrentApp().Settings().Theme()
 }
 
 // explanation says where feedback goes, and what makes a good report.
