@@ -68,6 +68,8 @@ type Window struct {
 	// devicesButton shows the active device's name, and whether the app is
 	// connected to it.
 	devicesButton *devices.Button
+	// size keeps the window's size until the app quits.
+	size *sizeKeeper
 }
 
 // NewWindow creates the main window. changes is the app's CHANGELOG.md. The
@@ -135,9 +137,10 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	w.body = container.NewStack()
 
 	minSize := canvas.NewRectangle(color.Transparent)
-	minSize.SetMinSize(fyne.NewSize(640, 480))
+	minSize.SetMinSize(minWindowSize)
+	w.size = &sizeKeeper{window: w}
 	// The activity's cards show over every view, under the top bar.
-	w.SetContent(container.NewStack(minSize, container.NewBorder(top, nil, nil, nil, container.NewStack(w.body, w.activity.Layer()))))
+	w.SetContent(container.New(w.size, minSize, container.NewBorder(top, nil, nil, nil, container.NewStack(w.body, w.activity.Layer()))))
 
 	// Fyne moves an item labelled exactly "Settings…" into the macOS app
 	// menu, so the label isn't translated.
@@ -175,8 +178,16 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	))
 	w.ShowHome()
 	w.SetMaster()
-	w.Resize(fyne.NewSize(960, 640))
+	w.size.on = true
+	w.Resize(savedWindowSize(a.Preferences()))
 	return w
+}
+
+// SaveSize puts the window's size in the preferences, for the next launch to
+// open at. Call it as the app stops: Fyne then writes the preferences, so
+// they aren't written at every step of a resize.
+func (w *Window) SaveSize() {
+	w.size.save(w.app.Preferences())
 }
 
 // ShowSettings shows the Settings view.

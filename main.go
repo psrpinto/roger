@@ -28,10 +28,14 @@ func main() {
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
-	a.Lifecycle().SetOnStopped(cancel)
-
 	updates := settings.NewUpdates(ctx, a)
 	w := ui.NewWindow(ctx, a, updates, changes)
+	// Fyne writes the preferences once this hook has run, however the app
+	// quits.
+	a.Lifecycle().SetOnStopped(func() {
+		w.SaveSize()
+		cancel()
+	})
 	updates.OnAvailable = w.SetUpdateAvailable
 	updates.OnReleaseNotes = w.ShowReleaseNotes
 	updates.Start()
