@@ -48,10 +48,8 @@ type panel struct {
 
 func newPanel(v *view) *panel {
 	p := &panel{v: v, body: container.NewStack(), reading: widget.NewLabel("")}
-	help := widget.NewButton(lang.L("Help"), v.showHelp)
-	help.Importance = widget.LowImportance
 	title := widget.NewLabelWithStyle(lang.L("Preview"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	top := container.NewVBox(container.NewBorder(nil, nil, nil, help, title), widget.NewSeparator())
+	top := container.NewVBox(title, widget.NewSeparator())
 	p.view = container.NewBorder(top, nil, nil, nil, p.body)
 	p.make = primary(widget.NewButton(lang.L("Make expansions"), nil))
 	return p

@@ -24,6 +24,7 @@ import (
 	"github.com/psrpinto/roger/internal/ui/activity"
 	"github.com/psrpinto/roger/internal/ui/devices"
 	"github.com/psrpinto/roger/internal/ui/dialogs"
+	"github.com/psrpinto/roger/internal/ui/help"
 	"github.com/psrpinto/roger/internal/ui/home"
 	"github.com/psrpinto/roger/internal/ui/permissions"
 	"github.com/psrpinto/roger/internal/ui/settings"
@@ -69,6 +70,11 @@ type Window struct {
 	titleName  *widget.RichText
 	titleText  *widget.TextSegment
 	backButton *widget.Button
+	// helpButton opens the help of the tool shown, if it has any, and
+	// helpItems are the Help menu's items, by tool, nil for a tool with no
+	// help. Each is enabled only while its tool shows.
+	helpButton *widget.Button
+	helpItems  []*fyne.MenuItem
 	wordmark   *widget.Label
 	// updateDot marks the settings button while a new version is waiting.
 	updateDot *canvas.Rectangle
@@ -110,7 +116,9 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	// The button centres its icon in the bar, but the heading's glyphs sit
 	// below the middle of their line, so the arrow is moved down to them.
 	lowered := layout.NewCustomPaddedLayout(theme.Padding(), 0, 0, 0)
-	w.title = container.NewHBox(container.New(lowered, w.backButton), w.titleName)
+	w.helpButton = widget.NewButtonWithIcon("", theme.QuestionIcon(), func() { w.showHelp(w.openTool) })
+	w.helpButton.Importance = widget.LowImportance
+	w.title = container.NewHBox(container.New(lowered, w.backButton), w.titleName, container.New(lowered, w.helpButton))
 	w.bar = container.NewBorder(nil, nil, container.NewStack(w.wordmark, w.title), container.NewHBox(w.devicesButton, w.activity.Button(), settingsCorner))
 	top := container.NewVBox(w.bar, widget.NewSeparator())
 
@@ -126,11 +134,11 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	w.tools = []home.Tool{
 		{Name: lang.L("Browser"), Icon: browser.Icon(), Color: apptheme.ColorNameYellow, New: func(c *mpc.Client) fyne.CanvasObject {
 			return browser.New(c, browserActivity)
-		}, Settings: browser.Settings(a)},
-		{Name: lang.L("Shell"), Icon: shell.Icon(), Color: apptheme.ColorNameBlue, New: shell.New},
+		}, Settings: browser.Settings(a), Help: browser.HelpPages},
+		{Name: lang.L("Shell"), Icon: shell.Icon(), Color: apptheme.ColorNameBlue, New: shell.New, Help: shell.HelpPages},
 		{Name: lang.L("Expansion maker"), Icon: expmkr.Icon(), Color: apptheme.ColorNamePurple, New: func(c *mpc.Client) fyne.CanvasObject {
 			return expmkr.New(c, expmkrActivity)
-		}, Offline: true},
+		}, Offline: true, Help: expmkr.HelpPages},
 	}
 	// The note under the menu marks the tools that need the MPC as
 	// unavailable while it shows. It's told once before the home view
@@ -182,6 +190,20 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		viewItems = append(viewItems, item)
 	}
 	viewItems = append(viewItems, fyne.NewMenuItemSeparator(), w.backItem)
+	// The Help menu opens the help of the tool shown. Fyne makes a menu
+	// labelled exactly "Help" the macOS Help menu, so the label isn't
+	// translated.
+	var helpItems []*fyne.MenuItem
+	for i, tool := range w.tools {
+		if tool.Help == nil {
+			w.helpItems = append(w.helpItems, nil)
+			continue
+		}
+		item := fyne.NewMenuItem(help.Title(tool.Name), func() { w.showHelp(i) })
+		item.Disabled = true
+		w.helpItems = append(w.helpItems, item)
+		helpItems = append(helpItems, item)
+	}
 	// Keys only reach the canvas while no widget has focus. The activity's
 	// list, then a dialog, take them first: Esc closes the list, or
 	// dismisses the dialog, as its Cancel button would.
@@ -193,10 +215,14 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 			w.goBack()
 		}
 	})
-	w.SetMainMenu(fyne.NewMainMenu(
+	menus := []*fyne.Menu{
 		fyne.NewMenu(lang.L("File"), settingsItem),
 		fyne.NewMenu(lang.L("View"), viewItems...),
-	))
+	}
+	if len(helpItems) > 0 {
+		menus = append(menus, fyne.NewMenu("Help", helpItems...))
+	}
+	w.SetMainMenu(fyne.NewMainMenu(menus...))
 	w.ShowHome()
 	w.SetMaster()
 	w.size.on = true
@@ -267,6 +293,13 @@ func (w *Window) showTool(i int) {
 	w.show(w.devices.View(), w.tools[i].Name, w.ShowHome)
 	w.current = func() { w.showTool(i) }
 	w.openTool = i
+	if item := w.helpItems[i]; item != nil {
+		item.Disabled = false
+		w.helpButton.SetIcon(theme.NewColoredResource(theme.QuestionIcon(), w.tools[i].Color))
+		w.helpButton.Show()
+		w.bar.Refresh()
+		w.MainMenu().Refresh()
+	}
 	w.setTitle(w.tools[i].Name, w.tools[i].Color)
 	w.devices.ShowGated(w.home.Open(i))
 	w.home.Shown()
@@ -305,6 +338,12 @@ func (w *Window) show(view fyne.CanvasObject, name string, back func()) {
 	}
 	w.bar.Refresh()
 	w.current, w.openTool = nil, -1
+	w.helpButton.Hide()
+	for _, item := range w.helpItems {
+		if item != nil {
+			item.Disabled = true
+		}
+	}
 	w.back = back
 	w.backItem.Disabled = back == nil
 	w.MainMenu().Refresh()
@@ -317,6 +356,13 @@ func (w *Window) setTitle(name string, colorName fyne.ThemeColorName) {
 	w.titleText.Style.ColorName = colorName
 	w.titleName.Refresh()
 	w.backButton.SetIcon(theme.NewColoredResource(theme.NavigateBackIcon(), colorName))
+}
+
+// showHelp shows tool i's help, if it's shown.
+func (w *Window) showHelp(i int) {
+	if i >= 0 && i == w.openTool {
+		help.Show(w.Window, w.tools[i].Name, w.tools[i].Help)
+	}
 }
 
 // goBack leaves the view shown, unless it's the home view.

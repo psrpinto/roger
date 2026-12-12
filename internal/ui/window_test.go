@@ -57,3 +57,35 @@ func TestSettingsGoesBackToOrigin(t *testing.T) {
 		t.Errorf("back on %q, want the home view", w.titleText.Text)
 	}
 }
+
+// The help button and the Help menu's item of a tool show only while it does.
+func TestHelpWhileToolShows(t *testing.T) {
+	w := newTestWindow(t)
+	assertHelp := func(view string, tool int) {
+		t.Helper()
+		if w.helpButton.Visible() != (tool >= 0) {
+			t.Errorf("%s: help button shown %v", view, w.helpButton.Visible())
+		}
+		for i, item := range w.helpItems {
+			if item.Disabled != (i != tool) {
+				t.Errorf("%s: %q enabled %v", view, item.Label, !item.Disabled)
+			}
+		}
+	}
+	assertHelp("home", -1)
+	for i := range w.tools {
+		w.showTool(i)
+		assertHelp(w.tools[i].Name, i)
+	}
+	w.ShowSettings()
+	assertHelp("Settings", -1)
+	w.ShowDevices()
+	assertHelp("Devices", -1)
+
+	// The button opens the help of the tool shown.
+	w.showTool(0)
+	test.Tap(w.helpButton)
+	if w.Canvas().Overlays().Top() == nil {
+		t.Error("no help shown")
+	}
+}

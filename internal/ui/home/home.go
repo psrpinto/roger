@@ -13,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/psrpinto/roger/internal/mpc"
+	"github.com/psrpinto/roger/internal/ui/help"
 )
 
 const (
@@ -43,6 +44,8 @@ type Tool struct {
 	// Settings is the tool's section of Settings, or nil if it has no
 	// settings.
 	Settings fyne.CanvasObject
+	// Help is the tool's help, a page per tab, or nil if it has none.
+	Help []help.Page
 }
 
 // shower is a tool's view that's told when it shows again.
