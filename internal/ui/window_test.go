@@ -112,3 +112,22 @@ func TestGateOnlyOnDevices(t *testing.T) {
 		t.Errorf("Devices shows %T, want its gated view", got)
 	}
 }
+
+// While the app isn't connected, the View menu doesn't open the tools that
+// need the MPC, as the home menu doesn't.
+func TestViewMenuWhileOffline(t *testing.T) {
+	w := newTestWindow(t)
+	for i, tool := range w.tools {
+		if w.toolItems[i].Disabled != !tool.Offline {
+			t.Errorf("%s's item disabled %v", tool.Name, w.toolItems[i].Disabled)
+		}
+	}
+	w.openFromMenu(0)
+	if w.openTool != -1 {
+		t.Errorf("%s opened while not connected", w.tools[0].Name)
+	}
+	w.openFromMenu(2)
+	if w.openTool != 2 {
+		t.Errorf("%s didn't open", w.tools[2].Name)
+	}
+}

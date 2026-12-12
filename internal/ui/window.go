@@ -75,7 +75,9 @@ type Window struct {
 	// help. Each is enabled only while its tool shows.
 	helpButton *widget.Button
 	helpItems  []*fyne.MenuItem
-	wordmark   *widget.Label
+	// toolItems are the View menu's items, by tool.
+	toolItems []*fyne.MenuItem
+	wordmark  *widget.Label
 	// updateDot marks the settings button while a new version is waiting.
 	updateDot *canvas.Rectangle
 	// devicesButton shows the active device's name, and whether the app is
@@ -145,11 +147,10 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	// exists, which is then told what the note says.
 	note := w.devices.Note(func(shown bool) {
 		if w.home != nil {
-			w.home.SetOffline(shown)
+			w.setOffline(shown)
 		}
 	})
 	w.home = home.New(w.tools, note, w.devices.Guide(), w.showTool)
-	w.home.SetOffline(note.Visible())
 	// Files dropped on the window go to the tool open, if it takes them.
 	w.SetOnDropped(func(_ fyne.Position, uris []fyne.URI) { w.home.Dropped(uris) })
 	var permissionsView fyne.CanvasObject
@@ -179,15 +180,17 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	w.backItem = fyne.NewMenuItem(lang.L("Back"), w.goBack)
 	w.backItem.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyLeftBracket, Modifier: fyne.KeyModifierShortcutDefault}
 	w.Canvas().AddShortcut(w.backItem.Shortcut, func(fyne.Shortcut) { w.goBack() })
-	// The View menu opens each tool, the first nine with a shortcut.
+	// The View menu opens each tool, the first nine with a shortcut, as the
+	// menu does: not those it fades.
 	var viewItems []*fyne.MenuItem
 	for i, tool := range w.tools {
-		item := fyne.NewMenuItem(tool.Name, func() { w.showTool(i) })
+		item := fyne.NewMenuItem(tool.Name, func() { w.openFromMenu(i) })
 		if i < 9 {
 			item.Shortcut = &desktop.CustomShortcut{KeyName: fyne.KeyName(strconv.Itoa(i + 1)), Modifier: fyne.KeyModifierShortcutDefault}
-			w.Canvas().AddShortcut(item.Shortcut, func(fyne.Shortcut) { w.showTool(i) })
+			w.Canvas().AddShortcut(item.Shortcut, func(fyne.Shortcut) { w.openFromMenu(i) })
 		}
 		viewItems = append(viewItems, item)
+		w.toolItems = append(w.toolItems, item)
 	}
 	viewItems = append(viewItems, fyne.NewMenuItemSeparator(), w.backItem)
 	// The Help menu opens the help of the tool shown. Fyne makes a menu
@@ -223,6 +226,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		menus = append(menus, fyne.NewMenu("Help", helpItems...))
 	}
 	w.SetMainMenu(fyne.NewMainMenu(menus...))
+	w.setOffline(note.Visible())
 	w.ShowHome()
 	w.SetMaster()
 	w.size.on = true
@@ -284,6 +288,26 @@ func (w *Window) setDevice(name string, state mpc.State) {
 func (w *Window) ShowHome() {
 	w.show(w.home.Menu(), "", nil)
 	w.current = w.ShowHome
+}
+
+// setOffline fades the tools that need the MPC on the menu, and disables
+// their View menu items, while offline is set.
+func (w *Window) setOffline(offline bool) {
+	w.home.SetOffline(offline)
+	for i, item := range w.toolItems {
+		item.Disabled = !w.home.Available(i)
+	}
+	if w.MainMenu() != nil {
+		w.MainMenu().Refresh()
+	}
+}
+
+// openFromMenu shows tool i, as the View menu and its shortcuts ask, unless
+// the home menu fades it.
+func (w *Window) openFromMenu(i int) {
+	if w.home.Available(i) {
+		w.showTool(i)
+	}
 }
 
 // showTool shows tool i, a child of the home view.

@@ -8,6 +8,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -93,10 +94,13 @@ func New(tools []Tool, note, toolGuide fyne.CanvasObject, onOpen func(i int)) *H
 		},
 	)
 	h.grid = grid
-	// Tiles open their tool, and stay unselected, so they open it again.
+	// Tiles open their tool, and stay unselected, so they open it again. A
+	// faded tile's blocker takes clicks, but not the grid's keys.
 	grid.OnSelected = func(i widget.GridWrapItemID) {
 		grid.UnselectAll()
-		onOpen(i)
+		if h.Available(i) {
+			onOpen(i)
+		}
 	}
 	// The tiles fill the grid from the left, so the grid is only as wide as
 	// the tiles in a row, and as tall as its rows, in the middle of the view.
@@ -124,22 +128,31 @@ func sized(o fyne.CanvasObject, width, height float32) fyne.CanvasObject {
 }
 
 // renderTile shows tool on t: its icon in its colour, above its name, both
-// faded while it needs the MPC and the app isn't connected to it. It still
-// opens then, under the guide.
+// faded while it needs the MPC and the app isn't connected to it, when it
+// doesn't open.
 func (h *Home) renderTile(t *tile, tool Tool) {
 	t.name.SetText(tool.Name)
 	if h.offline && !tool.Offline {
 		t.icon.SetResource(theme.NewColoredResource(tool.Icon, theme.ColorNameDisabled))
 		t.name.Importance = widget.LowImportance
+		t.blocker.Show()
 	} else {
 		t.icon.SetResource(theme.NewColoredResource(tool.Icon, tool.Color))
 		t.name.Importance = widget.MediumImportance
+		t.blocker.Hide()
 	}
 	t.name.Refresh()
 }
 
-// SetOffline fades the tools that need the MPC while offline is set, i.e.
-// while the app isn't connected to the active device. Call it
+// Available reports whether tool i can be opened from the menu: it doesn't
+// need the MPC, or the app is connected to it.
+func (h *Home) Available(i int) bool {
+	return !h.offline || h.tools[i].Offline
+}
+
+// SetOffline fades the tools that need the MPC, which then don't open, while
+// offline is set, i.e. while the app isn't connected to the active device. A
+// tool open stays open. Call it
 // each time the note may have changed: it lays the menu out again, since
 // showing, hiding or changing the note doesn't.
 func (h *Home) SetOffline(offline bool) {
@@ -157,10 +170,13 @@ type tile struct {
 	widget.BaseWidget
 	icon *widget.Icon
 	name *widget.Label
+	// blocker covers a faded tile, so the grid neither highlights nor opens
+	// it.
+	blocker *blocker
 }
 
 func newTile() fyne.CanvasObject {
-	t := &tile{icon: widget.NewIcon(nil), name: widget.NewLabelWithStyle("", fyne.TextAlignCenter, fyne.TextStyle{})}
+	t := &tile{icon: widget.NewIcon(nil), name: widget.NewLabelWithStyle("", fyne.TextAlignCenter, fyne.TextStyle{}), blocker: newBlocker()}
 	t.ExtendBaseWidget(t)
 	return t
 }
@@ -173,7 +189,7 @@ func (t *tile) CreateRenderer() fyne.WidgetRenderer {
 	inset := container.New(layout.NewCustomPaddedLayout(1, 1, 1, 1), border)
 	icon := container.NewCenter(container.NewGridWrap(fyne.NewSquareSize(iconSize), t.icon))
 	content := container.NewVBox(layout.NewSpacer(), icon, t.name, layout.NewSpacer())
-	r := &tileRenderer{WidgetRenderer: widget.NewSimpleRenderer(container.NewStack(size, inset, content)), tile: t, border: border}
+	r := &tileRenderer{WidgetRenderer: widget.NewSimpleRenderer(container.NewStack(size, inset, content, t.blocker)), tile: t, border: border}
 	r.applyTheme()
 	return r
 }
@@ -282,4 +298,33 @@ func (h *Home) render() {
 		h.tool.Objects = []fyne.CanvasObject{view, h.guide}
 	}
 	h.tool.Refresh()
+}
+
+// blocker takes the clicks and hovers meant for what it covers. Fyne gives
+// them to the deepest object that takes them, so the grid's item under it
+// gets none: it isn't highlighted, and doesn't select.
+type blocker struct {
+	widget.BaseWidget
+}
+
+var (
+	_ fyne.Tappable          = (*blocker)(nil)
+	_ fyne.SecondaryTappable = (*blocker)(nil)
+	_ desktop.Hoverable      = (*blocker)(nil)
+)
+
+func newBlocker() *blocker {
+	b := &blocker{}
+	b.ExtendBaseWidget(b)
+	return b
+}
+
+func (*blocker) Tapped(*fyne.PointEvent)          {}
+func (*blocker) TappedSecondary(*fyne.PointEvent) {}
+func (*blocker) MouseIn(*desktop.MouseEvent)      {}
+func (*blocker) MouseMoved(*desktop.MouseEvent)   {}
+func (*blocker) MouseOut()                        {}
+
+func (b *blocker) CreateRenderer() fyne.WidgetRenderer {
+	return widget.NewSimpleRenderer(canvas.NewRectangle(color.Transparent))
 }

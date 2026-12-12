@@ -166,7 +166,8 @@ func TestFaded(t *testing.T) {
 	test.NewTempApp(t)
 	tools := []Tool{{Name: "Shell", Icon: theme.ComputerIcon()}, {Name: "Maker", Icon: theme.ComputerIcon(), Offline: true}}
 	note := widget.NewLabel("note")
-	h := New(tools, note, widget.NewLabel(""), func(int) {})
+	var opened []int
+	h := New(tools, note, widget.NewLabel(""), func(i int) { opened = append(opened, i) })
 	w := test.NewWindow(h.Menu())
 	defer w.Close()
 	w.Resize(fyne.NewSize(800, 600))
@@ -192,6 +193,21 @@ func TestFaded(t *testing.T) {
 	h.SetOffline(true)
 	if got := faded(); !got["Shell"] || got["Maker"] {
 		t.Errorf("offline, faded %v, want only Shell", got)
+	}
+	if h.Available(0) || !h.Available(1) {
+		t.Errorf("offline, available %v and %v, want only Maker", h.Available(0), h.Available(1))
+	}
+	// A faded tile takes no clicks, and doesn't open from the keyboard.
+	for _, o := range test.LaidOutObjects(h.Menu()) {
+		if tl, ok := o.(*tile); ok && tl.blocker.Visible() != (tl.name.Text == "Shell") {
+			t.Errorf("%s's blocker shown %v", tl.name.Text, tl.blocker.Visible())
+		}
+	}
+	grid := findGrid(h.Menu())
+	grid.Select(0)
+	grid.Select(1)
+	if len(opened) != 1 || opened[0] != 1 {
+		t.Errorf("offline, opened %v, want only Maker", opened)
 	}
 	h.SetOffline(false)
 	if got := faded(); got["Shell"] {

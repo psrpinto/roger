@@ -197,16 +197,16 @@ func (s *Screen) renderNotes() {
 func (s *Screen) renderNote(n *note) {
 	names := s.activeName()
 	t := s.trouble()
-	// The note only says the MPC isn't connected: Devices, and the guide over
-	// a tool, say why.
+	// The note says the MPC isn't connected, and so the tools faded above it
+	// can't be used: Devices, and the guide over a tool, say why.
 	switch {
 	case t == noTrouble:
 	case t == connectingSlowly:
 		n.label.SetText(lang.L("Connecting to {{.Name}}…", names))
 	case names["Name"] != nil:
-		n.label.SetText(lang.L("{{.Name}} isn't connected.", names))
+		n.label.SetText(lang.L("{{.Name}} isn't connected.\nTools that need it are unavailable until it is.", names))
 	default:
-		n.label.SetText(lang.L("No MPC connected."))
+		n.label.SetText(lang.L("No MPC is connected.\nTools that need one are unavailable until it is."))
 	}
 	if t == connectingSlowly {
 		n.activity.Show()

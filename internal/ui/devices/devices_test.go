@@ -123,7 +123,7 @@ func TestConnectionDenied(t *testing.T) {
 	assertLabel(t, s.pairedBox, lang.L("Not connected: {{.Reason}}", map[string]any{"Reason": lang.L("local network access is off")}))
 	h.assertStatus(xse.Name, mpc.Disconnected)
 	assertLabel(t, h.home, lang.L("Allow local network access"))
-	h.assertNote(lang.L("{{.Name}} isn't connected.", map[string]any{"Name": xse.Name}))
+	h.assertNote(lang.L("{{.Name}} isn't connected.\nTools that need it are unavailable until it is.", map[string]any{"Name": xse.Name}))
 }
 
 // TestNotRequested checks that until the user asks for local network
@@ -142,7 +142,7 @@ func TestNotRequested(t *testing.T) {
 	s = h.screen()
 	h.assertStatus(xse.Name, mpc.Disconnected)
 	assertLabel(t, h.home, lang.L("Allow local network access"))
-	h.assertNote(lang.L("{{.Name}} isn't connected.", map[string]any{"Name": xse.Name}))
+	h.assertNote(lang.L("{{.Name}} isn't connected.\nTools that need it are unavailable until it is.", map[string]any{"Name": xse.Name}))
 	s.Shown()
 	findButton(t, s.View(), lang.L("Continue"))
 	select {
@@ -159,7 +159,7 @@ func TestHome(t *testing.T) {
 
 	// Nothing paired: how to pair one, from Devices.
 	assertLabel(t, h.home, lang.L("Connect your MPC"))
-	h.assertNote(lang.L("No MPC connected."))
+	h.assertNote(lang.L("No MPC is connected.\nTools that need one are unavailable until it is."))
 	test.Tap(findButton(t, h.home, lang.L("Open Devices")))
 	test.Tap(h.noteButton())
 	if h.opened != 2 {
@@ -196,7 +196,7 @@ func TestHome(t *testing.T) {
 		h.runUI()
 		assertLabel(t, h.home, tt.want)
 		findButton(t, h.home, lang.L("Open Devices"))
-		h.assertNote(lang.L("{{.Name}} isn't connected.", names))
+		h.assertNote(lang.L("{{.Name}} isn't connected.\nTools that need it are unavailable until it is.", names))
 		if !h.noteButton().Visible() {
 			t.Error("the note's Open Devices hidden")
 		}
@@ -236,7 +236,7 @@ func TestHome(t *testing.T) {
 		t.Error("login not ended on forgetting the active device")
 	}
 	assertLabel(t, h.home, lang.L("Make one of your paired MPCs active in Devices."))
-	h.assertNote(lang.L("No MPC connected."))
+	h.assertNote(lang.L("No MPC is connected.\nTools that need one are unavailable until it is."))
 	// The only one left becomes active.
 	s.forget(live.ID)
 	assertActive(t, s, one.ID)
