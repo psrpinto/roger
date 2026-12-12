@@ -105,18 +105,45 @@ func (f *Feedback) Show(w fyne.Window) {
 	dialogs.Show(d)
 }
 
-// Footer returns a quiet line inviting feedback, with a button that calls
-// show, for the bottom of the home view.
-func Footer(show func()) fyne.CanvasObject {
+// footerDismissedKey records that the line inviting feedback under the
+// menu was dismissed.
+const footerDismissedKey = "feedback.footerDismissed"
+
+// Footer returns a quiet line inviting feedback, padded, for the bottom of
+// the home view, with a button that calls show and a × that dismisses it for good,
+// saying in a dialog over w where feedback can still be sent from. Once
+// dismissed, the line is hidden, and relayout is called to lay out what
+// holds it again.
+func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObject {
 	text := widget.NewLabel(lang.L("Found a bug, or have an idea?"))
 	text.Importance = widget.LowImportance
-	button := widget.NewButtonWithIcon(lang.L("Send feedback"), Icon(), show)
-	button.Importance = widget.LowImportance
-	// The button is as faded as the text: a button's text and icon follow
-	// its importance, which has no faded one, so its theme draws the
+	send := widget.NewButtonWithIcon(lang.L("Send feedback"), Icon(), show)
+	send.Importance = widget.LowImportance
+	line := container.NewCenter()
+	footer := container.NewPadded(line)
+	dismiss := widget.NewButtonWithIcon("", theme.CancelIcon(), func() {
+		f.app.Preferences().SetBool(footerDismissedKey, true)
+		footer.Hide()
+		relayout()
+		showDismissed(w)
+	})
+	dismiss.Importance = widget.LowImportance
+	// The buttons are as faded as the text: a button's text and icon follow
+	// its importance, which has no faded one, so their theme draws the
 	// foreground in the colour a low-importance label uses.
-	faded := container.NewThemeOverride(button, fadedTheme{})
-	return container.NewCenter(container.NewHBox(text, faded))
+	line.Add(container.NewHBox(text, container.NewThemeOverride(container.NewHBox(send, dismiss), fadedTheme{})))
+	if f.app.Preferences().Bool(footerDismissedKey) {
+		footer.Hide()
+	}
+	return footer
+}
+
+// showDismissed says, in a dialog over w, that feedback can still be sent
+// from Settings.
+func showDismissed(w fyne.Window) {
+	text := widget.NewLabel(lang.L("You can still send feedback from Settings › Feedback."))
+	text.Wrapping = fyne.TextWrapWord
+	dialogs.Show(dialogs.NewClosable(w, lang.L("Feedback"), text))
 }
 
 // fadedTheme is the app's theme, with the foreground in its disabled colour.

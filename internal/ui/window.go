@@ -163,7 +163,8 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 			w.setOffline(shown)
 		}
 	})
-	w.home = home.New(w.tools, note, feedback.Footer(w.showFeedback), w.devices.Guide(), w.showTool)
+	footer := w.feedback.Footer(w.Window, w.showFeedback, func() { w.home.Menu().Refresh() })
+	w.home = home.New(w.tools, note, footer, w.devices.Guide(), w.showTool)
 	// Files dropped on the window go to the tool open, if it takes them.
 	w.SetOnDropped(func(_ fyne.Position, uris []fyne.URI) { w.home.Dropped(uris) })
 	var permissionsView fyne.CanvasObject

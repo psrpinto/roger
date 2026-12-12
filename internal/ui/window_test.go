@@ -159,6 +159,23 @@ func TestFeedback(t *testing.T) {
 		t.Fatal("no Send feedback under the menu")
 	}
 	assertOpens("footer", func() { test.Tap(footer) })
+
+	// Dismissed, the footer leaves its room to the menu.
+	var dismiss *widget.Button
+	for _, o := range test.LaidOutObjects(w.home.Menu()) {
+		if b, ok := o.(*widget.Button); ok && b.Text == "" && b.Icon != nil && b.Icon.Name() == theme.CancelIcon().Name() {
+			dismiss = b
+		}
+	}
+	if dismiss == nil {
+		t.Fatal("no × on the footer")
+	}
+	test.Tap(dismiss)
+	dialogs.DismissTop()
+	menu := w.home.Menu()
+	if scroll := menu.(*fyne.Container).Objects[0]; scroll.Size().Height != menu.Size().Height {
+		t.Errorf("the menu's scroll is %v tall, want the whole %v", scroll.Size().Height, menu.Size().Height)
+	}
 }
 
 // Until the app has local network access, only Devices shows the gate's

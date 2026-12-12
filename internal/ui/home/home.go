@@ -115,7 +115,7 @@ func New(tools []Tool, note, footer, toolGuide fyne.CanvasObject, onOpen func(i 
 	gap := canvas.NewRectangle(color.Transparent)
 	gap.SetMinSize(fyne.NewSize(0, 2*theme.Padding()))
 	h.centre = container.NewCenter(container.NewVBox(tiles, gap, note))
-	h.menu = container.NewBorder(nil, container.NewPadded(footer), nil, nil, container.NewVScroll(container.NewPadded(h.centre)))
+	h.menu = container.NewBorder(nil, footer, nil, nil, container.NewVScroll(container.NewPadded(h.centre)))
 	h.guide = toolGuide
 	return h
 }

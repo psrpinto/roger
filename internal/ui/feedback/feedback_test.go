@@ -142,3 +142,38 @@ func findButton(t *testing.T, o fyne.CanvasObject, label string) *widget.Button 
 	t.Fatalf("no %q button", label)
 	return nil
 }
+
+// The × under the menu hides the line for good, and says where feedback can
+// still be sent from.
+func TestFooterDismissed(t *testing.T) {
+	a := test.NewTempApp(t)
+	w := test.NewWindow(widget.NewLabel(""))
+	t.Cleanup(w.Close)
+	w.Resize(fyne.NewSize(800, 600))
+	f := New(a, nil)
+	relaid := 0
+	footer := f.Footer(w, func() {}, func() { relaid++ })
+	w.SetContent(footer)
+	if !footer.Visible() {
+		t.Fatal("the footer is hidden before it's dismissed")
+	}
+	var dismiss *widget.Button
+	for _, o := range test.LaidOutObjects(footer) {
+		if b, ok := o.(*widget.Button); ok && b.Text == "" {
+			dismiss = b
+		}
+	}
+	if dismiss == nil {
+		t.Fatal("no × on the footer")
+	}
+	test.Tap(dismiss)
+	if footer.Visible() || relaid != 1 {
+		t.Errorf("after ×, footer shown %v, laid out again %d times", footer.Visible(), relaid)
+	}
+	if c := w.Canvas(); c.Overlays().Top() == nil {
+		t.Error("nothing says where feedback can still be sent from")
+	}
+	if f.Footer(w, func() {}, func() {}).Visible() {
+		t.Error("the footer shows again once dismissed")
+	}
+}
