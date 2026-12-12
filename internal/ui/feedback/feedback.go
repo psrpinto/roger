@@ -114,8 +114,10 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 	// The buttons are as faded as the text: a button's text and icon follow
 	// its importance, which has no faded one, so their theme draws the
 	// foreground in the colour a low-importance label uses.
-	// The × comes first, then what it dismisses.
-	line.Add(newOutline(container.NewHBox(faded(dismiss), text, faded(send))))
+	// The × comes first, then what it dismisses, close to it: the button's
+	// padding, the row's and the label's inset would leave a wide gap.
+	closer := container.New(layout.NewCustomPaddedHBoxLayout(-theme.InnerPadding()), faded(dismiss), text)
+	line.Add(newOutline(container.NewHBox(closer, faded(send))))
 	if f.app.Preferences().Bool(footerDismissedKey) {
 		footer.Hide()
 	}
