@@ -160,9 +160,9 @@ func TestMenuOpens(t *testing.T) {
 	}
 }
 
-// The menu shows the note, not an overlay, and marks the tools that need the
-// MPC: in grey while connected, with a warning while not.
-func TestMarks(t *testing.T) {
+// The menu shows the note, not an overlay, and fades the tools that need the
+// MPC while the app isn't connected.
+func TestFaded(t *testing.T) {
 	test.NewTempApp(t)
 	tools := []Tool{{Name: "Shell", Icon: theme.ComputerIcon()}, {Name: "Maker", Icon: theme.ComputerIcon(), Offline: true}}
 	note := widget.NewLabel("note")
@@ -177,39 +177,25 @@ func TestMarks(t *testing.T) {
 		t.Fatal("the note isn't under the grid")
 	}
 
-	marks := func() (shell, maker *widget.Icon) {
+	faded := func() map[string]bool {
+		got := map[string]bool{}
 		for _, o := range test.LaidOutObjects(h.Menu()) {
 			if tl, ok := o.(*tile); ok {
-				if tl.name.Text == "Shell" {
-					shell = tl.mark
-				} else {
-					maker = tl.mark
-				}
+				got[tl.name.Text] = tl.name.Importance == widget.LowImportance
 			}
 		}
-		return shell, maker
+		return got
 	}
-	shell, maker := marks()
-	if shell == nil || maker == nil {
-		t.Fatal("tiles not found")
-	}
-	if maker.Visible() {
-		t.Error("a tool that doesn't need the MPC is marked")
-	}
-	if !shell.Visible() || shell.Resource.Name() != theme.NewColoredResource(theme.ComputerIcon(), theme.ColorNamePlaceHolder).Name() {
-		t.Errorf("connected, the mark is %v, want the grey computer", shell.Resource)
+	if got := faded(); got["Shell"] || got["Maker"] {
+		t.Errorf("connected, faded %v, want none", got)
 	}
 	h.SetOffline(true)
-	shell, maker = marks()
-	if !shell.Visible() || shell.Resource.Name() != theme.NewPrimaryThemedResource(theme.WarningIcon()).Name() {
-		t.Errorf("offline, the mark is %v, want the warning", shell.Resource)
-	}
-	if maker.Visible() {
-		t.Error("a tool that doesn't need the MPC is marked offline")
+	if got := faded(); !got["Shell"] || got["Maker"] {
+		t.Errorf("offline, faded %v, want only Shell", got)
 	}
 	h.SetOffline(false)
-	if shell, _ = marks(); shell.Resource.Name() != theme.NewColoredResource(theme.ComputerIcon(), theme.ColorNamePlaceHolder).Name() {
-		t.Errorf("connected again, the mark is %v, want the grey computer", shell.Resource)
+	if got := faded(); got["Shell"] {
+		t.Error("connected again, Shell still faded")
 	}
 }
 

@@ -158,26 +158,31 @@ func (s *Screen) renderGuide(g *guide) {
 	g.overlay.Show()
 }
 
-// note says in a line why the app isn't connected to the active device, with
-// a button that opens Devices.
+// note says quietly why the app isn't connected to the active device, with
+// a link that opens Devices.
 type note struct {
 	box      *fyne.Container
 	label    *widget.Label
-	open     *widget.Button
+	open     *widget.Hyperlink
 	activity *widget.Activity
 	// onShown is told whether the note shows, each time it's rendered.
 	onShown func(bool)
 }
 
-// Note returns a line that says why the app isn't connected to the active
-// device, or that none is, with a button that opens Devices. It's hidden
-// while the app is connected, and whenever the guides are. onShown is told
-// whether it shows each time that may have changed, and once now; it may be
-// nil. Each call returns a new one.
+// Note returns a few lines that say why the app isn't connected to the
+// active device, or that none is, with a link that opens Devices. They're
+// centred, and wrap to the width they're given. The note is hidden while the
+// app is connected, and whenever the guides are. onShown is told whether it
+// shows each time that may have changed, and once now; it may be nil. Each
+// call returns a new one.
 func (s *Screen) Note(onShown func(shown bool)) fyne.CanvasObject {
 	n := &note{label: widget.NewLabel(""), activity: widget.NewActivity(), onShown: onShown}
-	n.open = widget.NewButton(lang.L("Open Devices"), s.onOpen)
-	n.box = container.NewCenter(container.NewHBox(n.activity, n.label, n.open))
+	n.label.Alignment = fyne.TextAlignCenter
+	n.label.Wrapping = fyne.TextWrapWord
+	n.label.Importance = widget.LowImportance
+	n.open = widget.NewHyperlink(lang.L("Open Devices"), nil)
+	n.open.OnTapped = s.onOpen
+	n.box = container.NewVBox(n.label, container.NewCenter(container.NewStack(n.activity, n.open)))
 	s.notes = append(s.notes, n)
 	s.renderNote(n)
 	return n.box
@@ -195,17 +200,17 @@ func (s *Screen) renderNote(n *note) {
 	t := s.trouble()
 	switch t {
 	case noAccess:
-		n.label.SetText(lang.L("Allow local network access in Devices to use the tools that need your MPC."))
+		n.label.SetText(lang.L("The app needs local network access to connect to your MPC."))
 	case nonePaired:
-		n.label.SetText(lang.L("Pair your MPC in Devices to use the tools that need it."))
+		n.label.SetText(lang.L("Pair your MPC to use the tools that need it."))
 	case noneActive:
-		n.label.SetText(lang.L("Make one of your paired MPCs active in Devices."))
+		n.label.SetText(lang.L("Make one of your paired MPCs active to use the tools that need it."))
 	case connectingSlowly:
 		n.label.SetText(lang.L("Connecting to {{.Name}}…", names))
 	case noTrouble:
 	default:
 		names["Reason"] = disconnectedReason(s.conn.err)
-		n.label.SetText(lang.L("Not connected to {{.Name}}: {{.Reason}}", names))
+		n.label.SetText(lang.L("Not connected to {{.Name}}: {{.Reason}}.", names))
 	}
 	if t == connectingSlowly {
 		n.activity.Show()

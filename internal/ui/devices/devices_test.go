@@ -123,7 +123,7 @@ func TestConnectionDenied(t *testing.T) {
 	assertLabel(t, s.pairedBox, lang.L("Not connected: {{.Reason}}", map[string]any{"Reason": lang.L("local network access is off")}))
 	h.assertStatus(xse.Name, mpc.Disconnected)
 	assertLabel(t, h.home, lang.L("Allow local network access"))
-	h.assertNote(lang.L("Allow local network access in Devices to use the tools that need your MPC."))
+	h.assertNote(lang.L("The app needs local network access to connect to your MPC."))
 }
 
 // TestNotRequested checks that until the user asks for local network
@@ -142,7 +142,7 @@ func TestNotRequested(t *testing.T) {
 	s = h.screen()
 	h.assertStatus(xse.Name, mpc.Disconnected)
 	assertLabel(t, h.home, lang.L("Allow local network access"))
-	h.assertNote(lang.L("Allow local network access in Devices to use the tools that need your MPC."))
+	h.assertNote(lang.L("The app needs local network access to connect to your MPC."))
 	s.Shown()
 	findButton(t, s.View(), lang.L("Continue"))
 	select {
@@ -159,9 +159,9 @@ func TestHome(t *testing.T) {
 
 	// Nothing paired: how to pair one, from Devices.
 	assertLabel(t, h.home, lang.L("Connect your MPC"))
-	h.assertNote(lang.L("Pair your MPC in Devices to use the tools that need it."))
+	h.assertNote(lang.L("Pair your MPC to use the tools that need it."))
 	test.Tap(findButton(t, h.home, lang.L("Open Devices")))
-	test.Tap(findButton(t, h.note, lang.L("Open Devices")))
+	h.noteLink().OnTapped()
 	if h.opened != 2 {
 		t.Fatalf("opened %d times, want 2: from the guide and the note", h.opened)
 	}
@@ -180,7 +180,7 @@ func TestHome(t *testing.T) {
 		t.Error("Open Devices shown while connecting")
 	}
 	h.assertNote(lang.L("Connecting to {{.Name}}…", names))
-	if findButton(t, h.note, lang.L("Open Devices")).Visible() {
+	if h.noteLink().Visible() {
 		t.Error("the note's Open Devices shown while connecting")
 	}
 
@@ -197,8 +197,8 @@ func TestHome(t *testing.T) {
 		h.runUI()
 		assertLabel(t, h.home, tt.want)
 		findButton(t, h.home, lang.L("Open Devices"))
-		h.assertNote(lang.L("Not connected to {{.Name}}: {{.Reason}}", map[string]any{"Name": xse.Name, "Reason": tt.reason}))
-		if !findButton(t, h.note, lang.L("Open Devices")).Visible() {
+		h.assertNote(lang.L("Not connected to {{.Name}}: {{.Reason}}.", map[string]any{"Name": xse.Name, "Reason": tt.reason}))
+		if !h.noteLink().Visible() {
 			t.Error("the note's Open Devices hidden")
 		}
 	}
@@ -237,7 +237,7 @@ func TestHome(t *testing.T) {
 		t.Error("login not ended on forgetting the active device")
 	}
 	assertLabel(t, h.home, lang.L("Make one of your paired MPCs active in Devices."))
-	h.assertNote(lang.L("Make one of your paired MPCs active in Devices."))
+	h.assertNote(lang.L("Make one of your paired MPCs active to use the tools that need it."))
 	// The only one left becomes active.
 	s.forget(live.ID)
 	assertActive(t, s, one.ID)
@@ -452,6 +452,18 @@ func (h *harness) connected(host string) fakeConn {
 		h.t.Fatalf("not connected to %q", host)
 		return fakeConn{}
 	}
+}
+
+// noteLink returns the note's link to Devices.
+func (h *harness) noteLink() *widget.Hyperlink {
+	h.t.Helper()
+	for _, o := range test.LaidOutObjects(h.note) {
+		if l, ok := o.(*widget.Hyperlink); ok && l.Text == lang.L("Open Devices") {
+			return l
+		}
+	}
+	h.t.Fatal("no Open Devices link in the note")
+	return nil
 }
 
 // assertNote checks the note shows text, or is hidden if text is empty, and
