@@ -130,6 +130,9 @@ func TestCreateOnDesktop(t *testing.T) {
 	if !hasText(v.panel.view, "Select the packs to make expansions of.") {
 		t.Error("with packs in Kits, the panel doesn't say to select some")
 	}
+	if !v.panel.make.Disabled() {
+		t.Error("Make expansions is enabled with nothing previewed")
+	}
 }
 
 func TestUseFolder(t *testing.T) {

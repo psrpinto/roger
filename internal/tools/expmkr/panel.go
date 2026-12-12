@@ -40,18 +40,22 @@ type panel struct {
 	// times the panel started reading packs, so only the last one shows.
 	packs []string
 	scans int
-	// making is set while the expansions are made, when make is disabled.
-	making  bool
-	make    *widget.Button
-	reading *widget.Label
+	// make is on the title's row, enabled only while packs are previewed
+	// (ready) and no expansions are being made (making).
+	ready, making bool
+	make          *widget.Button
+	reading       *widget.Label
 }
 
 func newPanel(v *view) *panel {
 	p := &panel{v: v, body: container.NewStack(), reading: widget.NewLabel("")}
 	title := widget.NewLabelWithStyle(lang.L("Preview"), fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	top := container.NewVBox(title, widget.NewSeparator())
-	p.view = container.NewBorder(top, nil, nil, nil, p.body)
 	p.make = primary(widget.NewButton(lang.L("Make expansions"), nil))
+	p.make.Disable()
+	// The button stays when there's nothing to make, disabled, so the row
+	// keeps its height, level with the workspace pane's title row.
+	top := container.NewVBox(container.NewBorder(nil, nil, nil, p.make, title), widget.NewSeparator())
+	p.view = container.NewBorder(top, nil, nil, nil, p.body)
 	return p
 }
 
@@ -116,8 +120,11 @@ func (p *panel) say(text string, buttons ...fyne.CanvasObject) {
 	p.show(container.NewVBox(objects...))
 }
 
-// show shows content in the panel, under its title.
+// show shows content in the panel, under its title. Until showPreview says
+// otherwise, there's nothing to make.
 func (p *panel) show(content fyne.CanvasObject) {
+	p.ready = false
+	p.updateMake()
 	p.body.Objects = []fyne.CanvasObject{content}
 	p.body.Refresh()
 }
@@ -190,23 +197,30 @@ func (p *panel) showPreview(scan workspace.Scan) {
 	}
 	name := widget.NewLabelWithStyle(title, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	name.Truncation = fyne.TextTruncateEllipsis
-	p.make.OnTapped = func() { p.makeExpansions(scan.Packs) }
-	p.setMaking(p.making)
-	top := container.NewVBox(container.NewBorder(nil, nil, nil, p.make, name), renderLegend())
+	top := container.NewVBox(name, renderLegend())
 	p.show(container.NewBorder(top, nil, nil, nil, container.NewVScroll(renderPreview(p.v.ws, scan))))
+	p.make.OnTapped = func() { p.makeExpansions(scan.Packs) }
+	p.ready = true
+	p.updateMake()
 }
 
 // setMaking disables the make button while making is set.
 func (p *panel) setMaking(making bool) {
 	changed := p.making != making
 	p.making = making
-	if making {
-		p.make.Disable()
-	} else {
-		p.make.Enable()
-	}
+	p.updateMake()
 	if changed {
 		p.v.changed()
+	}
+}
+
+// updateMake enables the make button while packs are previewed and no
+// expansions are being made.
+func (p *panel) updateMake() {
+	if p.ready && !p.making {
+		p.make.Enable()
+	} else {
+		p.make.Disable()
 	}
 }
 
