@@ -687,7 +687,7 @@ func (p *Pane) askName(title, confirm, name string, done func(string)) {
 	problem.Importance = widget.DangerImportance
 	problem.Hide()
 	ok := dialogs.NewButton(confirm, nil)
-	d := newDialog(windowOf(p), title, container.NewVBox(entry, problem), ok)
+	d := dialogs.New(windowOf(p), title, container.NewVBox(entry, problem), ok)
 	// An empty name only disables the button: saying "Type a name" before
 	// the user typed anything would be a scold.
 	// check shows whether text is a valid name, and says so.
@@ -704,7 +704,7 @@ func (p *Pane) askName(title, confirm, name string, done func(string)) {
 		} else {
 			ok.Enable()
 		}
-		fitDialog(d)
+		dialogs.Fit(d)
 		return err == nil
 	}
 	submit := func() {
@@ -718,7 +718,7 @@ func (p *Pane) askName(title, confirm, name string, done func(string)) {
 	entry.OnChanged = func(text string) { check(text) }
 	entry.onEscape = d.Hide
 	check(name)
-	showDialog(d)
+	dialogs.ShowFitted(d)
 	if c := fyne.CurrentApp().Driver().CanvasForObject(p); c != nil {
 		c.Focus(entry)
 	}
