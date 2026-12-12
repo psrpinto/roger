@@ -92,14 +92,20 @@ const (
 	Refused
 	// Lost means the connection to the MPC ended.
 	Lost
+	// BadName means the name has characters the place may not accept,
+	// which a NameError lists.
+	BadName
 )
 
 // ProblemOf says what kind of failure err is.
 func ProblemOf(err error) Problem {
 	var status *sftp.StatusError
+	var name *NameError
 	switch {
 	case errors.Is(err, context.Canceled):
 		return Cancelled
+	case errors.As(err, &name):
+		return BadName
 	case errors.Is(err, fs.ErrNotExist):
 		return NotFound
 	case errors.Is(err, fs.ErrExist):

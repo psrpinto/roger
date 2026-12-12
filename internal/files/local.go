@@ -62,19 +62,28 @@ func (local) Open(name string) (io.ReadCloser, error) {
 }
 
 func (local) Create(name string) (io.WriteCloser, error) {
-	return os.Create(name)
+	f, err := os.Create(name)
+	if err != nil {
+		return nil, checkName(filepath.Base(name), err)
+	}
+	return f, nil
 }
 
 func (local) Mkdir(name string) error {
-	return os.Mkdir(name, 0o755)
+	return checkName(filepath.Base(name), os.Mkdir(name, 0o755))
 }
 
 func (local) Rename(from, to string) error {
 	// os.Rename replaces files on most systems.
-	if _, err := os.Lstat(to); err == nil {
-		return &os.LinkError{Op: "rename", Old: from, New: to, Err: fs.ErrExist}
+	if target, err := os.Lstat(to); err == nil {
+		// On a filesystem that ignores case, to may be from itself, whose
+		// name the system changes.
+		source, err := os.Lstat(from)
+		if err != nil || !os.SameFile(source, target) || !caseOnly(from, to, filepath.Base, filepath.Dir) {
+			return &os.LinkError{Op: "rename", Old: from, New: to, Err: fs.ErrExist}
+		}
 	}
-	return os.Rename(from, to)
+	return checkName(filepath.Base(to), os.Rename(from, to))
 }
 
 func (local) RemoveAll(name string) error {

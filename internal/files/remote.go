@@ -1,10 +1,12 @@
 package files
 
 import (
+	"crypto/rand"
 	"io"
 	"io/fs"
 	"os"
 	"path"
+	"slices"
 	"time"
 
 	"github.com/pkg/sftp"
@@ -72,7 +74,11 @@ func (r remote) Open(name string) (io.ReadCloser, error) {
 }
 
 func (r remote) Create(name string) (io.WriteCloser, error) {
-	return r.c.Create(name)
+	f, err := r.c.Create(name)
+	if err != nil {
+		return nil, checkName(path.Base(name), err)
+	}
+	return f, nil
 }
 
 func (r remote) Mkdir(name string) error {
@@ -80,14 +86,43 @@ func (r remote) Mkdir(name string) error {
 	if _, err := r.c.Lstat(name); err == nil {
 		return &os.PathError{Op: "mkdir", Path: name, Err: fs.ErrExist}
 	}
-	return r.c.Mkdir(name)
+	return checkName(path.Base(name), r.c.Mkdir(name))
 }
 
 func (r remote) Rename(from, to string) error {
 	if _, err := r.c.Lstat(to); err == nil {
-		return &os.LinkError{Op: "rename", Old: from, New: to, Err: fs.ErrExist}
+		if !caseOnly(from, to, path.Base, path.Dir) {
+			return &os.LinkError{Op: "rename", Old: from, New: to, Err: fs.ErrExist}
+		}
+		// On a filesystem that ignores case, such as exFAT, to is from.
+		// Only listing the folder tells it from another file whose name
+		// differs in case, on one that doesn't.
+		list, err := r.c.ReadDir(path.Dir(to))
+		if err != nil {
+			return err
+		}
+		if slices.ContainsFunc(list, func(info fs.FileInfo) bool { return info.Name() == path.Base(to) }) {
+			return &os.LinkError{Op: "rename", Old: from, New: to, Err: fs.ErrExist}
+		}
+		return r.renameCase(from, to)
 	}
-	return r.c.Rename(from, to)
+	return checkName(path.Base(to), r.c.Rename(from, to))
+}
+
+// renameCase renames from to to, which differs only in case, on a filesystem
+// that ignores case. The MPC's SFTP server refuses to rename onto a name
+// that's there, and on such a filesystem from's own name is, so it goes
+// through a temporary name.
+func (r remote) renameCase(from, to string) error {
+	temp := path.Join(path.Dir(from), "."+path.Base(from)+"."+rand.Text())
+	if err := r.c.Rename(from, temp); err != nil {
+		return err
+	}
+	if err := r.c.Rename(temp, to); err != nil {
+		_ = r.c.Rename(temp, from)
+		return err
+	}
+	return nil
 }
 
 func (r remote) RemoveAll(name string) error {

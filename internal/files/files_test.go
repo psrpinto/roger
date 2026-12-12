@@ -292,6 +292,71 @@ func TestLinks(t *testing.T) {
 	}
 }
 
+// ignoresCase says whether the filesystem dir is on ignores the case of names.
+func ignoresCase(t *testing.T, dir string) bool {
+	t.Helper()
+	write(t, dir, "case", "")
+	_, err := os.Lstat(filepath.Join(dir, "CASE"))
+	if err := os.Remove(filepath.Join(dir, "case")); err != nil {
+		t.Fatal(err)
+	}
+	return err == nil
+}
+
+func TestRenameCase(t *testing.T) {
+	for name, f := range map[string]FS{"local": Local(), "remote": remoteFS(t)} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			insensitive := ignoresCase(t, dir)
+			write(t, dir, "kick.wav", "kick")
+			if !insensitive {
+				// Another file, whose name differs only in case.
+				write(t, dir, "Kick.wav", "other")
+				err := f.Rename(f.Join(dir, "kick.wav"), f.Join(dir, "Kick.wav"))
+				if ProblemOf(err) != AlreadyExists {
+					t.Errorf("Rename onto another file = %v, want AlreadyExists", err)
+				}
+				return
+			}
+			if err := f.Rename(f.Join(dir, "kick.wav"), f.Join(dir, "Kick.wav")); err != nil {
+				t.Fatal(err)
+			}
+			entries, err := os.ReadDir(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(entries) != 1 || entries[0].Name() != "Kick.wav" {
+				t.Errorf("after renaming, the folder has %v, want only Kick.wav", entries)
+			}
+			if got := read(t, dir, "Kick.wav"); got != "kick" {
+				t.Errorf("Kick.wav has %q, want kick", got)
+			}
+		})
+	}
+}
+
+func TestCheckName(t *testing.T) {
+	refused := &sftp.StatusError{Code: uint32(sftp.ErrSSHFxFailure)}
+	err := checkName(`a:b?c:d`, refused)
+	var name *NameError
+	if !errors.As(err, &name) || name.Chars != ":?" || ProblemOf(err) != BadName {
+		t.Errorf("checkName of a name with : and ? = %v, want a NameError with :?", err)
+	}
+	if !errors.Is(err, refused) {
+		t.Error("the NameError doesn't wrap the failure")
+	}
+	if err := checkName("ab", refused); err != refused {
+		t.Errorf("checkName of a plain name = %v, want the failure itself", err)
+	}
+	exists := &os.PathError{Err: fs.ErrExist}
+	if err := checkName("a:b", exists); err != exists {
+		t.Errorf("checkName of a name already there = %v, want the failure itself", err)
+	}
+	if err := checkName("a:b", nil); err != nil {
+		t.Errorf("checkName without a failure = %v", err)
+	}
+}
+
 func TestProblemOf(t *testing.T) {
 	for _, tc := range []struct {
 		err  error

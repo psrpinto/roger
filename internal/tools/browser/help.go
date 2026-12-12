@@ -22,6 +22,7 @@ var HelpPages = []help.Page{
 		"You can also drop files on the window from your computer's file manager. They're copied to the MPC's folder.\n\n" +
 		"Dragging within a pane moves items instead, into the folder you drop them on. Items can only be moved within a drive.\n\n" +
 		"If an item is already there, you're asked whether to replace it. Replacing a folder merges the two: files with the same names are replaced, and the others are kept.\n\n" +
+		"Most USB drives, and the storage of some MPCs, don't accept these characters in names: `: * ? \" < > | \\`. Rename items that have them before you copy them there.\n\n" +
 		"Copies show in Activity, from its button in the top bar, where you can also cancel them."},
 	{Title: "Keys", Text: "- **Return**: open the folder selected.\n" +
 		"- **F2**: rename.\n" +

@@ -1,6 +1,9 @@
 package filepane
 
 import (
+	"errors"
+	"strings"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/lang"
 
@@ -30,6 +33,11 @@ func describe(failed string, err error) string {
 		reason = lang.L("The MPC refused. That place may be read-only, or full.")
 	case files.Lost:
 		reason = lang.L("The connection to the MPC was lost.")
+	case files.BadName:
+		var name *files.NameError
+		errors.As(err, &name)
+		chars := strings.Join(strings.Split(name.Chars, ""), " ")
+		reason = lang.L("That place may not accept these characters in names: {{.Chars}}", map[string]any{"Chars": chars})
 	default:
 		fyne.LogError(failed, err)
 		reason = lang.L("Something went wrong.")
