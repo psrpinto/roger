@@ -25,17 +25,19 @@ var (
 const timeout = 5 * time.Second
 
 // CheckSSH logs in to host over SSH as root, the way the Developer Panel
-// allows, and logs out again. It runs nothing.
-func CheckSSH(ctx context.Context, host string) error {
+// allows, reads its product code, and logs out again. It returns the product
+// code, or "" if it can't be read.
+func CheckSSH(ctx context.Context, host string) (string, error) {
 	return checkSSH(ctx, net.JoinHostPort(host, "22"))
 }
 
-func checkSSH(ctx context.Context, addr string) error {
+func checkSSH(ctx context.Context, addr string) (string, error) {
 	c, err := dial(ctx, addr)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return c.Close()
+	code := productCode(c)
+	return code, c.Close()
 }
 
 // dial logs in to addr over SSH as root, the way the Developer Panel allows.

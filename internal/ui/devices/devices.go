@@ -46,11 +46,16 @@ const (
 	// They're kept apart from the names devices advertise, which the search
 	// updates.
 	namesKey = "devices.names"
+	// modelsKey holds the paired devices' product codes, by ID, as JSON.
+	modelsKey = "devices.models"
 )
 
 var (
 	// connect keeps the app logged in to an MPC. Tests replace it.
 	connect = mpc.Connect
+	// productCode returns the product code of the MPC a login is to. Tests
+	// replace it.
+	productCode = (*mpc.Client).ProductCode
 	// checkAccess says whether the app may reach the local network. Tests
 	// replace it.
 	checkAccess = permission.CheckLocalNetwork
@@ -93,7 +98,10 @@ type Screen struct {
 	// paired is in the order the devices were paired.
 	paired []discovery.Device
 	// names are the names the user gave paired devices, by ID.
-	names  map[string]string
+	names map[string]string
+	// models are the paired devices' product codes, by ID, for those the app
+	// could read.
+	models map[string]string
 	active string
 	// renaming is the ID of the paired device being renamed, in rename, or
 	// empty.
@@ -152,6 +160,7 @@ func New(ctx context.Context, a fyne.App, onStatus func(name string, state mpc.S
 		onLogin:    onLogin,
 		pairings:   map[string]*pairing{},
 		names:      map[string]string{},
+		models:     map[string]string{},
 		rename:     widget.NewEntry(),
 		checkEvery: checkInterval,
 		status:     widget.NewLabel(lang.L("Looking for MPCs…")),
@@ -166,6 +175,11 @@ func New(ctx context.Context, a fyne.App, onStatus func(name string, state mpc.S
 	if data := s.prefs.String(namesKey); data != "" {
 		if err := json.Unmarshal([]byte(data), &s.names); err != nil {
 			fyne.LogError("failed to read the devices' names", err)
+		}
+	}
+	if data := s.prefs.String(modelsKey); data != "" {
+		if err := json.Unmarshal([]byte(data), &s.models); err != nil {
+			fyne.LogError("failed to read the devices' models", err)
 		}
 	}
 	s.active = s.prefs.String(activeKey)
@@ -351,6 +365,7 @@ func (s *Screen) checked(p *pairing, err error) {
 			s.addressName.SetText("")
 			s.address.SetText("")
 		}
+		s.setModel(p.device.ID, p.code)
 		s.pair(p.device)
 		return
 	}
@@ -377,6 +392,7 @@ func (s *Screen) pair(d discovery.Device) {
 func (s *Screen) forget(id string) {
 	s.paired = slices.DeleteFunc(s.paired, func(d discovery.Device) bool { return d.ID == id })
 	delete(s.names, id)
+	delete(s.models, id)
 	if s.renaming == id {
 		s.renaming = ""
 	}
@@ -500,6 +516,9 @@ func (s *Screen) connectActive() {
 					if client != s.conn.client {
 						s.conn.client = client
 						s.login(client)
+						if client != nil {
+							s.setModel(s.active, productCode(client))
+						}
 					}
 					if permission.IsDenied(err) {
 						s.gate.Denied()
@@ -511,6 +530,16 @@ func (s *Screen) connectActive() {
 		})
 	}
 	s.notify()
+}
+
+// setModel remembers code as the product code of the paired device id, unless
+// it's empty. A device's model is read at each login, so devices paired
+// before the app read models get theirs.
+func (s *Screen) setModel(id, code string) {
+	if code != "" && s.models[id] != code {
+		s.models[id] = code
+		s.save()
+	}
 }
 
 // login tells onLogin of a login to the active device, or nil once it ends.
@@ -543,8 +572,14 @@ func (s *Screen) save() {
 		fyne.LogError("failed to save the devices' names", err)
 		return
 	}
+	models, err := json.Marshal(s.models)
+	if err != nil {
+		fyne.LogError("failed to save the devices' models", err)
+		return
+	}
 	s.prefs.SetString(pairedKey, string(data))
 	s.prefs.SetString(namesKey, string(names))
+	s.prefs.SetString(modelsKey, string(models))
 	s.prefs.SetString(activeKey, s.active)
 }
 
@@ -741,7 +776,28 @@ func (s *Screen) pairedCard(d discovery.Device) fyne.CanvasObject {
 	if activate != nil {
 		left = append(left, container.NewHBox(activate))
 	}
-	return deviceCard(shown, nil, status, nil, container.NewBorder(nil, nil, nil, container.NewHBox(rename, forget), left...))
+	return deviceCard(shown, nil, status, s.support(d.ID), container.NewBorder(nil, nil, nil, container.NewHBox(rename, forget), left...))
+}
+
+// support says, for a paired device whose model's support is experimental,
+// that it is. It says nothing for a supported model, or one the app couldn't
+// read.
+func (s *Screen) support(id string) []fyne.CanvasObject {
+	code := s.models[id]
+	if code == "" {
+		return nil
+	}
+	var text string
+	if m, ok := mpc.ModelOf(code); !ok {
+		text = lang.L("Support for this model is experimental.")
+	} else if !m.Supported {
+		text = lang.L("Support for {{.Model}} is experimental.", map[string]any{"Model": m.Name})
+	} else {
+		return nil
+	}
+	note := paragraph(text)
+	note.Importance = widget.LowImportance
+	return []fyne.CanvasObject{note}
 }
 
 // connectionText says what state the connection to the active device is in,

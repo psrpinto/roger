@@ -181,6 +181,8 @@
     "Not asked yet": "Not asked yet",
     "macOS didn't allow the app to open this folder. To allow it, turn on {{.Setting}} under {{.App}} in System Settings › Privacy & Security › Files and Folders, then reopen the app when macOS asks.": "macOS didn't allow the app to open this folder. To allow it, turn on {{.Setting}} under {{.App}} in System Settings › Privacy & Security › Files and Folders, then reopen the app when macOS asks.",
     "Status": "Status",
+    "Support for this model is experimental.": "Support for this model is experimental.",
+    "Support for {{.Model}} is experimental.": "Support for {{.Model}} is experimental.",
     "Files and folders": "Files and folders",
     "macOS asks the first time the Browser opens each of these. To change your answer, turn it on or off in System Settings, then reopen the app when macOS asks.": "macOS asks the first time the Browser opens each of these. To change your answer, turn it on or off in System Settings, then reopen the app when macOS asks.",
     "Delete file?": "Delete file?",

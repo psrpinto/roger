@@ -16,7 +16,8 @@ import (
 // checkInterval is how often pairing checks the MPC while it waits for it.
 const checkInterval = 2 * time.Second
 
-// check logs in to an MPC and out again. Tests replace it.
+// check logs in to an MPC and out again, and returns its product code. Tests
+// replace it.
 var check = mpc.CheckSSH
 
 // stage is what pairing waits for.
@@ -36,6 +37,9 @@ const (
 // goroutine.
 type pairing struct {
 	device discovery.Device
+	// code is the device's product code, once the app could log in to it
+	// and read it.
+	code string
 	// stop ends the checks.
 	stop  context.CancelFunc
 	stage stage
@@ -69,10 +73,11 @@ func (p *pairing) poll(ctx context.Context, interval time.Duration, checked func
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
-		err := check(ctx, p.device.Host)
+		code, err := check(ctx, p.device.Host)
 		do(func() {
 			// Done means pairing was cancelled: it no longer happens.
 			if ctx.Err() == nil {
+				p.code = code
 				checked(p, err)
 			}
 		})

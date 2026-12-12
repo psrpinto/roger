@@ -14,7 +14,7 @@ import (
 func TestCheckSSH(t *testing.T) {
 	// As the Developer Panel sets it up: no authentication.
 	open := &ssh.ServerConfig{NoClientAuth: true}
-	if err := checkSSH(context.Background(), serve(t, open)); err != nil {
+	if _, err := checkSSH(context.Background(), serve(t, open)); err != nil {
 		t.Fatalf("open server: %v", err)
 	}
 
@@ -30,7 +30,7 @@ func TestCheckSSH(t *testing.T) {
 			return nil, errors.New("wrong answer")
 		}},
 	} {
-		if err := checkSSH(context.Background(), serve(t, config)); !errors.Is(err, ErrLoginRefused) {
+		if _, err := checkSSH(context.Background(), serve(t, config)); !errors.Is(err, ErrLoginRefused) {
 			t.Errorf("%s: err = %v, want ErrLoginRefused", name, err)
 		}
 	}
@@ -43,7 +43,7 @@ func TestCheckSSHOff(t *testing.T) {
 	}
 	addr := l.Addr().String()
 	l.Close()
-	if err := checkSSH(context.Background(), addr); !errors.Is(err, ErrSSHOff) {
+	if _, err := checkSSH(context.Background(), addr); !errors.Is(err, ErrSSHOff) {
 		t.Fatalf("err = %v, want ErrSSHOff", err)
 	}
 }
@@ -67,7 +67,7 @@ func TestCheckSSHCancel(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	time.AfterFunc(100*time.Millisecond, cancel)
 	start := time.Now()
-	if err := checkSSH(ctx, l.Addr().String()); !errors.Is(err, context.Canceled) {
+	if _, err := checkSSH(ctx, l.Addr().String()); !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context.Canceled", err)
 	}
 	if d := time.Since(start); d > time.Second {

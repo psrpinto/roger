@@ -48,11 +48,19 @@ var (
 type Client struct {
 	ssh  *ssh.Client
 	done chan struct{}
+	// product is the MPC's product code, or "" if it couldn't be read.
+	product string
 }
 
 // Done is closed once the login ends.
 func (c *Client) Done() <-chan struct{} {
 	return c.done
+}
+
+// ProductCode returns the product code of the MPC, such as ACV5S, read at
+// login, or "" if it couldn't be read.
+func (c *Client) ProductCode() string {
+	return c.product
 }
 
 // Connect keeps the app logged in to host over SSH until ctx is done. It calls
@@ -68,7 +76,7 @@ func connect(ctx context.Context, addr string, tm timing, update func(State, *Cl
 	for {
 		c, err := dial(ctx, addr)
 		if err == nil {
-			client := &Client{ssh: c, done: make(chan struct{})}
+			client := &Client{ssh: c, done: make(chan struct{}), product: productCode(c)}
 			update(Connected, client, nil)
 			err = hold(ctx, c, addr, tm)
 			c.Close()

@@ -88,6 +88,12 @@ func serveShells(chans <-chan ssh.NewChannel, requests chan<- string) {
 		}
 		go func() {
 			for req := range reqs {
+				// The login reads the product code with a command, which
+				// isn't a shell's.
+				if req.Type == "exec" {
+					_ = req.Reply(false, nil)
+					continue
+				}
 				report := req.Type
 				switch req.Type {
 				case "pty-req":

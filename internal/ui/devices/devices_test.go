@@ -3,6 +3,7 @@ package devices
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -284,6 +285,63 @@ func TestForget(t *testing.T) {
 	assertActive(t, s, "")
 }
 
+func TestModels(t *testing.T) {
+	h := newHarness(t)
+	s := h.screen()
+	s.update([]discovery.Device{one, xse}, nil)
+	experimental := lang.L("Support for {{.Model}} is experimental.", map[string]any{"Model": "MPC One (Gen 2)"})
+
+	// Pairing reads the model, and the card says when its support is
+	// experimental.
+	h.code = "ACVA3"
+	test.Tap(findButton(t, s.othersBox, lang.L("Pair")))
+	h.checks <- nil
+	h.runUI()
+	assertPaired(t, s, one)
+	h.connected(one.Host)
+	assertLabel(t, s.pairedBox, experimental)
+	if s := h.screen(); !hasLabel(s.pairedBox, experimental) {
+		t.Error("the model isn't remembered")
+	}
+	h.connected(one.Host)
+
+	// A device paired without its model gets it at its next login, and a
+	// supported one says nothing.
+	s.pair(xse)
+	s.activate(xse.ID)
+	h.loginCode = "ACV5S"
+	h.connected(xse.Host).update(mpc.Connected, nil)
+	h.runUI()
+	if s.models[xse.ID] != "ACV5S" {
+		t.Errorf("xse's model = %q, want ACV5S", s.models[xse.ID])
+	}
+	if notes := countLabels(s.pairedBox, "experimental."); notes != 1 {
+		t.Errorf("%d notes of experimental support, want only one's", notes)
+	}
+
+	// A model the app doesn't know is experimental too.
+	s.setModel(xse.ID, "ACVZ")
+	s.render()
+	assertLabel(t, s.pairedBox, lang.L("Support for this model is experimental."))
+
+	// Forgetting a device forgets its model.
+	s.forget(one.ID)
+	if _, ok := s.models[one.ID]; ok {
+		t.Error("the model of a device forgotten is kept")
+	}
+}
+
+// countLabels counts the labels in in whose text ends with suffix.
+func countLabels(in fyne.CanvasObject, suffix string) int {
+	n := 0
+	for _, o := range test.LaidOutObjects(in) {
+		if l, ok := o.(*widget.Label); ok && strings.HasSuffix(l.Text, suffix) {
+			n++
+		}
+	}
+	return n
+}
+
 func TestLonePairedBecomesActive(t *testing.T) {
 	h := newHarness(t)
 	s := h.screen()
@@ -349,6 +407,9 @@ type harness struct {
 	// of whether it shows.
 	note      fyne.CanvasObject
 	noteShown bool
+	// code is the product code pairing reads, and loginCode the one each
+	// login reads.
+	code, loginCode string
 	// client is the last login onLogin was told, and logins counts the
 	// ones that weren't nil.
 	client *mpc.Client
@@ -377,18 +438,22 @@ func newHarness(t *testing.T) *harness {
 	h := &harness{t: t, ctx: ctx, app: test.NewTempApp(t), checks: make(chan error), conns: make(chan fakeConn, 8), ui: make(chan func(), 8)}
 	// The user asked for local network access long ago.
 	h.app.Preferences().SetBool("permissions.localNetwork.requested", true)
-	oldCheck, oldConnect, oldAccess, oldDo, oldDelay := check, connect, checkAccess, do, connectingDelay
+	oldCheck, oldConnect, oldAccess, oldDo, oldDelay, oldCode := check, connect, checkAccess, do, connectingDelay, productCode
 	t.Cleanup(func() {
-		check, connect, checkAccess, do, connectingDelay = oldCheck, oldConnect, oldAccess, oldDo, oldDelay
+		check, connect, checkAccess, do, connectingDelay, productCode = oldCheck, oldConnect, oldAccess, oldDo, oldDelay, oldCode
 	})
+	productCode = func(*mpc.Client) string { return h.loginCode }
 	// Only TestHome waits for the guide to say it's connecting.
 	connectingDelay = time.Hour
-	check = func(ctx context.Context, string string) error {
+	check = func(ctx context.Context, string string) (string, error) {
 		select {
 		case err := <-h.checks:
-			return err
+			if err != nil {
+				return "", err
+			}
+			return h.code, nil
 		case <-ctx.Done():
-			return ctx.Err()
+			return "", ctx.Err()
 		}
 	}
 	connect = func(ctx context.Context, host string, update func(mpc.State, *mpc.Client, error)) {
