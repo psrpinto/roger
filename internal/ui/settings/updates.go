@@ -67,7 +67,7 @@ type Updates struct {
 // Only packaged release builds check for updates.
 func NewUpdates(ctx context.Context, app fyne.App) *Updates {
 	meta := app.Metadata()
-	if !meta.Release {
+	if !checksUpdates(meta) {
 		return newUpdates(ctx, app, nil, nil)
 	}
 
@@ -104,6 +104,13 @@ func NewUpdates(ctx context.Context, app fyne.App) *Updates {
 		AppName: meta.Name,
 	}
 	return newUpdates(ctx, app, updater, install)
+}
+
+// checksUpdates says whether a build with meta checks for updates: release
+// builds of a released version. A release build packaged locally has the
+// version 0.0.0, older than every release, so it's a development build too.
+func checksUpdates(meta fyne.AppMetadata) bool {
+	return meta.Release && meta.Version != "0.0.0"
 }
 
 // newUpdates returns the update state of app. updater is nil in development

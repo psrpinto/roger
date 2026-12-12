@@ -154,3 +154,19 @@ func TestNoUpdateClearsReadyOne(t *testing.T) {
 		t.Error("applied an update that's gone")
 	}
 }
+
+func TestChecksUpdates(t *testing.T) {
+	for _, tt := range []struct {
+		meta fyne.AppMetadata
+		want bool
+	}{
+		{fyne.AppMetadata{Release: true, Version: "0.1.0"}, true},
+		{fyne.AppMetadata{Release: true, Version: "0.0.0"}, false},
+		{fyne.AppMetadata{Release: false, Version: "0.1.0"}, false},
+		{fyne.AppMetadata{Release: false, Version: "0.0.0"}, false},
+	} {
+		if got := checksUpdates(tt.meta); got != tt.want {
+			t.Errorf("checksUpdates(Release: %v, Version: %s) = %v, want %v", tt.meta.Release, tt.meta.Version, got, tt.want)
+		}
+	}
+}
