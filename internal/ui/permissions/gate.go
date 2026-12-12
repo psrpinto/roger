@@ -28,8 +28,8 @@ const requestedKey = "permissions.localNetwork.requested"
 const pollInterval = time.Second
 
 // Gate shows a view once the app may reach the local network, and until then
-// the steps to allow it. There's one gate, in front of every view that needs
-// the local network, so the steps are always the same.
+// the steps to allow it. There's one gate, in front of Devices: the views
+// that need the MPC send the user there.
 type Gate struct {
 	app  fyne.App
 	body *fyne.Container

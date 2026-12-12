@@ -122,10 +122,13 @@ func TestConnectionDenied(t *testing.T) {
 	h.runUI()
 	assertLabel(t, s.pairedBox, lang.L("Not connected: {{.Reason}}", map[string]any{"Reason": lang.L("local network access is off")}))
 	h.assertStatus(xse.Name, mpc.Disconnected)
+	assertLabel(t, h.home, lang.L("Allow local network access"))
+	h.assertNote(lang.L("Allow local network access in Devices to use the tools that need your MPC."))
 }
 
 // TestNotRequested checks that until the user asks for local network
-// access, the home view shows the gate's steps and nothing connects.
+// access, the guides and notes send the user to Devices, which shows the
+// gate's steps, and nothing connects.
 func TestNotRequested(t *testing.T) {
 	if !permission.LocalNetworkNeeded {
 		t.Skip("only macOS asks for local network access")
@@ -138,7 +141,9 @@ func TestNotRequested(t *testing.T) {
 	h.app.Preferences().RemoveValue("permissions.localNetwork.requested")
 	s = h.screen()
 	h.assertStatus(xse.Name, mpc.Disconnected)
-	s.ShowGated(widget.NewLabel(""))
+	assertLabel(t, h.home, lang.L("Allow local network access"))
+	h.assertNote(lang.L("Allow local network access in Devices to use the tools that need your MPC."))
+	s.Shown()
 	findButton(t, s.View(), lang.L("Continue"))
 	select {
 	case c := <-h.conns:

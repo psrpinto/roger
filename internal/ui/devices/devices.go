@@ -194,9 +194,8 @@ func New(ctx context.Context, a fyne.App, onStatus func(name string, state mpc.S
 	return s
 }
 
-// View returns the view of both the screen and the views ShowGated shows,
-// whichever was shown last. Until the app may reach the local network, it
-// shows the steps to allow it instead.
+// View returns the screen's view. Until the app may reach the local
+// network, it shows the steps to allow it instead.
 func (s *Screen) View() fyne.CanvasObject {
 	return s.gate.View()
 }
@@ -211,13 +210,6 @@ func (s *Screen) Shown() {
 		s.allowed()
 		s.startSearch(ctx)
 	})
-}
-
-// ShowGated shows content in View, or the steps to allow local network
-// access until the app has it. Call it when a view that needs the local
-// network, other than the screen, is shown.
-func (s *Screen) ShowGated(content fyne.CanvasObject) {
-	s.startGate(s.startVisit(), content, func(context.Context) { s.allowed() })
 }
 
 // startVisit ends the last visit, and starts one that lasts until Hidden.
@@ -245,10 +237,12 @@ func (s *Screen) allowed() {
 	if s.conn.stop == nil || permission.IsDenied(s.conn.err) {
 		s.connectActive()
 	}
+	// The guides and notes no longer ask for access.
+	s.render()
 }
 
 // Hidden stops the search, the checks and any pairing. Call it when the
-// screen or a view ShowGated showed is left. The devices found stay listed.
+// screen is left. The devices found stay listed.
 func (s *Screen) Hidden() {
 	if s.stop != nil {
 		s.stop()

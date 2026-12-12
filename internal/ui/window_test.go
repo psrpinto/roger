@@ -89,3 +89,26 @@ func TestHelpWhileToolShows(t *testing.T) {
 		t.Error("no help shown")
 	}
 }
+
+// Until the app has local network access, only Devices shows the gate's
+// steps: the menu and the tools show, the tools that need the MPC under the
+// guide.
+func TestGateOnlyOnDevices(t *testing.T) {
+	w := newTestWindow(t)
+	if got := w.body.Objects[0]; got != w.home.Menu() {
+		t.Fatalf("home shows %T, want the menu", got)
+	}
+	for i := range w.tools {
+		w.showTool(i)
+		if got := w.body.Objects[0]; got == w.devices.View() {
+			t.Errorf("%s shows the gate", w.tools[i].Name)
+		}
+		if w.openTool != i {
+			t.Errorf("%s not open", w.tools[i].Name)
+		}
+	}
+	w.ShowDevices()
+	if got := w.body.Objects[0]; got != w.devices.View() {
+		t.Errorf("Devices shows %T, want its gated view", got)
+	}
+}

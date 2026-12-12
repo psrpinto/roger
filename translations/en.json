@@ -107,6 +107,8 @@
     "Not connected: {{.Reason}}": "Not connected: {{.Reason}}",
     "Not connected to {{.Name}}: {{.Reason}}": "Not connected to {{.Name}}: {{.Reason}}",
     "Pair your MPC in Devices to use the tools that need it.": "Pair your MPC in Devices to use the tools that need it.",
+    "To connect to your MPC, the app needs access to your local network. Devices shows how to allow it.": "To connect to your MPC, the app needs access to your local network. Devices shows how to allow it.",
+    "Allow local network access in Devices to use the tools that need your MPC.": "Allow local network access in Devices to use the tools that need your MPC.",
     "Not listed?": "Not listed?",
     "Not set up": "Not set up",
     "Open": "Open",

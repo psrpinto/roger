@@ -13,6 +13,8 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"github.com/psrpinto/roger/internal/mpc"
+	"github.com/psrpinto/roger/internal/permission"
+	"github.com/psrpinto/roger/internal/ui/permissions"
 )
 
 // trouble is why the app isn't connected to the active device, as the
@@ -23,6 +25,9 @@ const (
 	// noTrouble means connected, or connecting for only a moment, so
 	// there's nothing to say.
 	noTrouble trouble = iota
+	// noAccess means the user hasn't asked for local network access yet, or
+	// the system refused it. Devices shows the steps to allow it.
+	noAccess
 	nonePaired
 	noneActive
 	// connectingSlowly means connecting for longer than connectingDelay.
@@ -35,6 +40,8 @@ const (
 // trouble returns why the app isn't connected to the active device.
 func (s *Screen) trouble() trouble {
 	switch {
+	case !permissions.Requested(s.app), permission.IsDenied(s.conn.err):
+		return noAccess
 	case len(s.paired) == 0:
 		return nonePaired
 	case indexOf(s.paired, s.active) < 0:
@@ -100,6 +107,11 @@ func (s *Screen) renderGuide(g *guide) {
 	t := s.trouble()
 	switch t {
 	case noTrouble:
+	case noAccess:
+		lines = []fyne.CanvasObject{
+			heading(lang.L("Allow local network access")),
+			paragraph(lang.L("To connect to your MPC, the app needs access to your local network. Devices shows how to allow it.")),
+		}
 	case nonePaired:
 		lines = []fyne.CanvasObject{
 			heading(lang.L("Connect your MPC")),
@@ -182,6 +194,8 @@ func (s *Screen) renderNote(n *note) {
 	names := s.activeName()
 	t := s.trouble()
 	switch t {
+	case noAccess:
+		n.label.SetText(lang.L("Allow local network access in Devices to use the tools that need your MPC."))
 	case nonePaired:
 		n.label.SetText(lang.L("Pair your MPC in Devices to use the tools that need it."))
 	case noneActive:

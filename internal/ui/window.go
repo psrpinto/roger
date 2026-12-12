@@ -282,15 +282,19 @@ func (w *Window) setDevice(name string, state mpc.State) {
 
 // ShowHome shows the home view, the menu of the tools.
 func (w *Window) ShowHome() {
-	w.show(w.devices.View(), "", nil)
+	w.show(w.home.Menu(), "", nil)
 	w.current = w.ShowHome
-	w.devices.ShowGated(w.home.Menu())
-	w.hide = w.devices.Hidden
 }
 
 // showTool shows tool i, a child of the home view.
 func (w *Window) showTool(i int) {
-	w.show(w.devices.View(), w.tools[i].Name, w.ShowHome)
+	// The view shown is left first: leaving a tool closes it, which would
+	// close tool i once it's open.
+	if w.hide != nil {
+		w.hide()
+		w.hide = nil
+	}
+	w.show(w.home.Open(i), w.tools[i].Name, w.ShowHome)
 	w.current = func() { w.showTool(i) }
 	w.openTool = i
 	if item := w.helpItems[i]; item != nil {
@@ -301,12 +305,8 @@ func (w *Window) showTool(i int) {
 		w.MainMenu().Refresh()
 	}
 	w.setTitle(w.tools[i].Name, w.tools[i].Color)
-	w.devices.ShowGated(w.home.Open(i))
 	w.home.Shown()
-	w.hide = func() {
-		w.devices.Hidden()
-		w.home.Close()
-	}
+	w.hide = w.home.Close
 }
 
 // SetUpdateAvailable shows or hides the dot that marks a new version on the
