@@ -132,15 +132,14 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	})
 	// Each tool's work shows in the activity under its name, in its colour.
 	browserActivity := w.activity.Source(lang.L("Browser"), apptheme.ColorNameYellow)
-	expmkrActivity := w.activity.Source(lang.L("Expansion maker"), apptheme.ColorNamePurple)
+	maker := expmkr.New(w.activity.Source(lang.L("Expansion maker"), apptheme.ColorNamePurple))
 	w.tools = []home.Tool{
 		{Name: lang.L("Browser"), Icon: browser.Icon(), Color: apptheme.ColorNameYellow, New: func(c *mpc.Client) fyne.CanvasObject {
 			return browser.New(c, browserActivity)
 		}, Settings: browser.Settings(a), Help: browser.HelpPages},
 		{Name: lang.L("Shell"), Icon: shell.Icon(), Color: apptheme.ColorNameBlue, New: shell.New, Help: shell.HelpPages},
-		{Name: lang.L("Expansion maker"), Icon: expmkr.Icon(), Color: apptheme.ColorNamePurple, New: func(c *mpc.Client) fyne.CanvasObject {
-			return expmkr.New(c, expmkrActivity)
-		}, Offline: true, Help: expmkr.HelpPages},
+		{Name: lang.L("Expansion maker"), Icon: expmkr.Icon(), Color: apptheme.ColorNamePurple, New: maker.View, Offline: true,
+			Settings: maker.Settings(), Help: expmkr.HelpPages},
 	}
 	// The note under the menu marks the tools that need the MPC as
 	// unavailable while it shows. It's told once before the home view

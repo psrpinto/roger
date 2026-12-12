@@ -28,6 +28,7 @@ type harness struct {
 	center *activity.Center
 	// desktop is where the intro suggests the workspace.
 	desktop string
+	m       *Maker
 	v       *view
 	w       fyne.Window
 }
@@ -48,7 +49,8 @@ func newHarness(t *testing.T) *harness {
 
 // open makes the view, as the app does, and shows it in a window.
 func (h *harness) open() *view {
-	h.v = New(nil, h.center.Source("Expansion maker", theme.ColorNameForeground)).(*view)
+	h.m = New(h.center.Source("Expansion maker", theme.ColorNameForeground))
+	h.v = h.m.View(nil).(*view)
 	h.w = test.NewTempWindow(h.t, h.v)
 	h.w.Resize(fyne.NewSize(1000, 700))
 	h.settle()
@@ -378,5 +380,57 @@ func TestDividerRemembered(t *testing.T) {
 	v = h.open()
 	if split := find[*container.Split](v.body); split == nil || split.Offset != 0.6 {
 		t.Errorf("reopened at %v, want 0.6", split)
+	}
+}
+
+func TestSettingsShowsWorkspace(t *testing.T) {
+	h := newHarness(t)
+	h.m = New(h.center.Source("Expansion maker", theme.ColorNameForeground))
+	s := h.m.settings
+	if !strings.HasPrefix(s.path.Text, "None yet") || s.change.Text != "Choose…" {
+		t.Errorf("with no workspace, Settings says %q with %q", s.path.Text, s.change.Text)
+	}
+
+	// Before the view is made, it shows the workspace remembered.
+	dir := t.TempDir()
+	if _, err := workspace.Create(dir); err != nil {
+		t.Fatal(err)
+	}
+	fyne.CurrentApp().Preferences().SetString(workspaceKey, dir)
+	h.m = New(h.center.Source("Expansion maker", theme.ColorNameForeground))
+	s = h.m.settings
+	if s.path.Text != dir || s.change.Text != "Change…" || s.note.Visible() {
+		t.Errorf("Settings says %q with %q, want %s with Change…", s.path.Text, s.change.Text, dir)
+	}
+
+	// Chosen in Settings before the tool opened, a workspace opens in the
+	// view.
+	other, err := workspace.Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.m.use(other.Dir)
+	h.v = h.m.v
+	h.listed(other.Kits)
+	if s.path.Text != other.Dir || s.note.Visible() {
+		t.Errorf("Settings says %q, want %s", s.path.Text, other.Dir)
+	}
+	if h.m.View(nil) != h.v {
+		t.Error("opening the tool made another view")
+	}
+
+	// A folder with other files in it is set up in the tool, and Settings
+	// says so meanwhile.
+	notes := t.TempDir()
+	if err := os.WriteFile(filepath.Join(notes, "notes.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h.m.use(notes)
+	h.settle()
+	if button(h.v.body, "Set up workspace") == nil {
+		t.Fatal("the tool doesn't ask to set up the folder")
+	}
+	if s.path.Text != notes || !s.note.Visible() {
+		t.Errorf("Settings says %q, note shown %v; want %s and the note", s.path.Text, s.note.Visible(), notes)
 	}
 }

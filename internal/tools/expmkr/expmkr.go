@@ -58,6 +58,58 @@ func Icon() fyne.Resource {
 	return theme.MediaMusicIcon()
 }
 
+// Maker is the expansion maker: its view, made the first time it opens or
+// a workspace is chosen in Settings, and its section of Settings. It's only
+// used on the UI goroutine.
+type Maker struct {
+	// source is where the work shows, in the app's activity.
+	source   *activity.Source
+	v        *view
+	settings *settingsSection
+}
+
+// New returns the expansion maker, whose work shows in source.
+func New(source *activity.Source) *Maker {
+	m := &Maker{source: source}
+	m.settings = newSettingsSection(m)
+	return m
+}
+
+// View returns the expansion maker's view, made the first time. It opens
+// the workspace used last, or says how to set one up. It doesn't use the
+// MPC, so client is ignored, and may be nil.
+func (m *Maker) View(_ *mpc.Client) fyne.CanvasObject {
+	if m.v == nil {
+		m.makeView()
+		if dir := fyne.CurrentApp().Preferences().String(workspaceKey); dir != "" {
+			m.v.resolve(dir, true)
+		} else {
+			m.v.showIntro()
+		}
+	}
+	return m.v
+}
+
+// Settings returns the expansion maker's section of Settings.
+func (m *Maker) Settings() fyne.CanvasObject {
+	return m.settings.view
+}
+
+// makeView makes the view, showing nothing until it's told what to show.
+func (m *Maker) makeView() {
+	m.v = &view{body: container.NewStack(), source: m.source, changed: m.settings.update}
+	m.v.ExtendBaseWidget(m.v)
+}
+
+// use opens the workspace in dir, chosen in Settings, in the view, making it
+// first if it hasn't been. If dir needs setting up, the view asks.
+func (m *Maker) use(dir string) {
+	if m.v == nil {
+		m.makeView()
+	}
+	m.v.use(dir)
+}
+
 // view is the expansion maker: the workspace's files next to a preview of
 // the expansions the packs selected make, or, until there's a workspace, how
 // to set one up. It's only used on the UI goroutine.
@@ -66,24 +118,17 @@ type view struct {
 	body *fyne.Container
 	// source is where the work shows, in the app's activity.
 	source *activity.Source
+	// changed is called whenever what the view shows changes, which
+	// Settings follows.
+	changed func()
 	// ws is the workspace open, and pane shows its files, or both are nil.
 	ws     *workspace.Workspace
 	pane   *filepane.Pane
 	copier *filepane.Copier
 	panel  *panel
-}
-
-// New returns the expansion maker, whose work shows in source. It doesn't
-// use the MPC, so client is ignored, and may be nil.
-func New(_ *mpc.Client, source *activity.Source) fyne.CanvasObject {
-	v := &view{body: container.NewStack(), source: source}
-	v.ExtendBaseWidget(v)
-	if dir := fyne.CurrentApp().Preferences().String(workspaceKey); dir != "" {
-		v.resolve(dir, true)
-	} else {
-		v.showIntro()
-	}
-	return v
+	// pending is the folder a page of the guide shows for, such as one to
+	// set up, or empty.
+	pending string
 }
 
 func (v *view) CreateRenderer() fyne.WidgetRenderer {
@@ -184,7 +229,16 @@ func (v *view) setUp(dir string) {
 
 // choose asks for a workspace folder, and uses the one chosen.
 func (v *view) choose() {
-	w := windowOf(v)
+	dir := ""
+	if v.ws != nil {
+		dir = v.ws.Dir
+	}
+	chooseFolder(windowOf(v), dir, v.use)
+}
+
+// chooseFolder asks, in w, for a workspace folder, starting next to current,
+// the workspace open, if any, and calls chosen with the one chosen.
+func chooseFolder(w fyne.Window, current string, chosen func(dir string)) {
 	if w == nil {
 		return
 	}
@@ -194,12 +248,12 @@ func (v *view) choose() {
 			return
 		}
 		if uri != nil {
-			v.use(uri.Path())
+			chosen(uri.Path())
 		}
 	}, w)
 	d.SetConfirmText(lang.L("Choose"))
-	if v.ws != nil {
-		if parent, err := storage.ListerForURI(storage.NewFileURI(filepath.Dir(v.ws.Dir))); err == nil {
+	if current != "" {
+		if parent, err := storage.ListerForURI(storage.NewFileURI(filepath.Dir(current))); err == nil {
 			d.SetLocation(parent)
 		}
 	}
@@ -243,6 +297,7 @@ func (v *view) showWorkspace(ws *workspace.Workspace) {
 	v.body.Objects = []fyne.CanvasObject{split, group.Layer()}
 	v.body.Refresh()
 	pane.Start()
+	v.changed()
 }
 
 // dividerSaver lays out the workspace's pane, padded, and remembers where
@@ -267,6 +322,7 @@ func (d *dividerSaver) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 // leave stops showing the workspace, for a page of the guide.
 func (v *view) leave() {
 	v.ws, v.pane, v.copier, v.panel = nil, nil, nil, nil
+	v.pending = ""
 }
 
 // windowOf returns the window o shows in.

@@ -43,6 +43,13 @@ func (v *view) showPage(title string, content fyne.CanvasObject, buttons ...fyne
 	v.body.Refresh()
 }
 
+// showPageFor shows a page of the guide about dir, as showPage does.
+func (v *view) showPageFor(dir, title string, content fyne.CanvasObject, buttons ...fyne.CanvasObject) {
+	v.showPage(title, content, buttons...)
+	v.pending = dir
+	v.changed()
+}
+
 // showIntro says what the expansion maker does, and offers to make a
 // workspace on the Desktop, or in a folder the user chooses.
 func (v *view) showIntro() {
@@ -55,6 +62,7 @@ func (v *view) showIntro() {
 	create := primary(widget.NewButton(lang.L("Create workspace on the Desktop"), func() { v.use(dir) }))
 	choose := widget.NewButton(lang.L("Choose a folder…"), v.choose)
 	v.showPage(lang.L("Set up a workspace"), container.NewVBox(text, where), create, choose)
+	v.changed()
 }
 
 // introText says what the expansion maker keeps in its workspace.
@@ -73,7 +81,7 @@ func (v *view) showSetUp(dir string) {
 	path.Importance = widget.LowImportance
 	setUp := primary(widget.NewButton(lang.L("Set up workspace"), func() { v.setUp(dir) }))
 	other := widget.NewButton(lang.L("Choose another folder…"), v.choose)
-	v.showPage(lang.L("Set up {{.Folder}}", map[string]any{"Folder": name}), container.NewVBox(text, path), setUp, other)
+	v.showPageFor(dir, lang.L("Set up {{.Folder}}", map[string]any{"Folder": name}), container.NewVBox(text, path), setUp, other)
 }
 
 // showDenied says the system didn't allow the app to read dir, with message,
@@ -82,7 +90,7 @@ func (v *view) showDenied(dir, message string) {
 	open := primary(widget.NewButton(lang.L("Open System Settings"), func() { permissions.OpenFolderSettings(fyne.CurrentApp()) }))
 	again := widget.NewButton(lang.L("Try again"), func() { v.use(dir) })
 	other := widget.NewButton(lang.L("Choose another folder…"), v.choose)
-	v.showPage(filepath.Base(dir), paragraph(message), open, again, other)
+	v.showPageFor(dir, filepath.Base(dir), paragraph(message), open, again, other)
 }
 
 // showProblem says dir couldn't be opened as a workspace, because of err.
@@ -90,5 +98,5 @@ func (v *view) showProblem(dir string, err error) {
 	message := paragraph(lang.L("Couldn't open {{.Folder}} as a workspace: {{.Error}}", map[string]any{"Folder": dir, "Error": err.Error()}))
 	other := primary(widget.NewButton(lang.L("Choose another folder…"), v.choose))
 	again := widget.NewButton(lang.L("Try again"), func() { v.use(dir) })
-	v.showPage(filepath.Base(dir), message, other, again)
+	v.showPageFor(dir, filepath.Base(dir), message, other, again)
 }

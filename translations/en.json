@@ -263,5 +263,8 @@
     "Keys": "Keys",
     "Keys go to the shell, Esc included.\n\n- **⌘[** on a Mac, **Ctrl+[** on Windows and Linux: back to the menu of tools. On Windows and Linux, the shell doesn't get Ctrl+[ as Esc.\n- **⌘,** (Ctrl+,): Settings.": "Keys go to the shell, Esc included.\n\n- **⌘[** on a Mac, **Ctrl+[** on Windows and Linux: back to the menu of tools. On Windows and Linux, the shell doesn't get Ctrl+[ as Esc.\n- **⌘,** (Ctrl+,): Settings.",
     "Packs and kits": "Packs and kits",
-    "Pads": "Pads"
+    "Pads": "Pads",
+    "Choose…": "Choose…",
+    "None yet. Set one up in the Expansion maker, or choose a folder.": "None yet. Set one up in the Expansion maker, or choose a folder.",
+    "This folder isn't a workspace yet. Open the Expansion maker to finish setting it up.": "This folder isn't a workspace yet. Open the Expansion maker to finish setting it up."
 }
