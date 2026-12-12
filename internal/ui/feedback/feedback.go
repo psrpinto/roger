@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/theme"
@@ -109,8 +110,8 @@ func (f *Feedback) Show(w fyne.Window) {
 // menu was dismissed.
 const footerDismissedKey = "feedback.footerDismissed"
 
-// Footer returns a quiet line inviting feedback, padded, for the bottom of
-// the home view, with a button that calls show and a × that dismisses it for good,
+// Footer returns a quiet line inviting feedback, outlined as one piece and
+// padded, for the bottom of the home view, with a button that calls show and a × that dismisses it for good,
 // saying in a dialog over w where feedback can still be sent from. Once
 // dismissed, the line is hidden, and relayout is called to lay out what
 // holds it again.
@@ -131,7 +132,7 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 	// The buttons are as faded as the text: a button's text and icon follow
 	// its importance, which has no faded one, so their theme draws the
 	// foreground in the colour a low-importance label uses.
-	line.Add(container.NewHBox(text, container.NewThemeOverride(container.NewHBox(send, dismiss), fadedTheme{})))
+	line.Add(newOutline(container.NewHBox(text, container.NewThemeOverride(container.NewHBox(send, dismiss), fadedTheme{}))))
 	if f.app.Preferences().Bool(footerDismissedKey) {
 		footer.Hide()
 	}
@@ -144,6 +145,48 @@ func showDismissed(w fyne.Window) {
 	text := widget.NewLabel(lang.L("You can still send feedback from Settings › Feedback."))
 	text.Wrapping = fyne.TextWrapWord
 	dialogs.Show(dialogs.NewClosable(w, lang.L("Feedback"), text))
+}
+
+// outline draws a rounded border around its content, as the menu's tiles
+// have, so what's in it reads as one piece.
+type outline struct {
+	widget.BaseWidget
+	content fyne.CanvasObject
+}
+
+func newOutline(content fyne.CanvasObject) *outline {
+	o := &outline{content: content}
+	o.ExtendBaseWidget(o)
+	return o
+}
+
+func (o *outline) CreateRenderer() fyne.WidgetRenderer {
+	border := canvas.NewRectangle(color.Transparent)
+	r := &outlineRenderer{WidgetRenderer: widget.NewSimpleRenderer(container.NewStack(border, o.content)), outline: o, border: border}
+	r.applyTheme()
+	return r
+}
+
+// outlineRenderer lays the outline out as a simple renderer does, and
+// applies the theme's colours to its border on each refresh.
+type outlineRenderer struct {
+	fyne.WidgetRenderer
+	outline *outline
+	border  *canvas.Rectangle
+}
+
+func (r *outlineRenderer) Refresh() {
+	r.applyTheme()
+	r.WidgetRenderer.Refresh()
+}
+
+func (r *outlineRenderer) applyTheme() {
+	th := r.outline.Theme()
+	v := fyne.CurrentApp().Settings().ThemeVariant()
+	r.border.StrokeColor = th.Color(theme.ColorNameSeparator, v)
+	r.border.StrokeWidth = 1
+	r.border.CornerRadius = th.Size(theme.SizeNameSelectionRadius)
+	r.border.Refresh()
 }
 
 // fadedTheme is the app's theme, with the foreground in its disabled colour.
