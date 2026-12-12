@@ -232,3 +232,24 @@ func TestList(t *testing.T) {
 		t.Errorf("%d tasks after Clear, want the one under way", len(tasks))
 	}
 }
+
+func TestEndedTaskShowsItsResult(t *testing.T) {
+	h := newHarness(t)
+	src := h.c.Source("Expansion maker", theme.ColorNameForeground)
+	made := src.Start("Making expansions", nil)
+	copied := src.Start("Copying Song.wav", nil)
+	stopped := src.Start("Copying Kick.wav", nil)
+	made.Done("Made 4 kits.")
+	copied.Done("")
+	stopped.Cancelled()
+	for _, tc := range []struct {
+		task  *Task
+		title bool
+	}{{made, false}, {copied, true}, {stopped, true}} {
+		v := newView(tc.task, false)
+		v.update(tc.task)
+		if shown := !v.title.Hidden; shown != tc.title {
+			t.Errorf("%q, ended with %q: title shown %v, want %v", tc.task.Title(), v.message.Text, shown, tc.title)
+		}
+	}
+}

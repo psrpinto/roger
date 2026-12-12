@@ -81,7 +81,12 @@ func (v *view) update(t *Task) {
 	v.sourceText.Style.ColorName = t.source.color
 	v.source.Refresh()
 	v.title.SetText(t.title)
-	v.title.Hidden = t.title == ""
+	// Once a task has ended with a result, the result says what it did, so
+	// the title, what it was doing, would only repeat it. Without one, as a
+	// quick copy ends, or once cancelled, it says only "Done" or
+	// "Cancelled", so it keeps its title.
+	ended := t.state != Running && t.state != Cancelled && t.message != ""
+	v.title.Hidden = t.title == "" || ended
 	if t.state == Running {
 		v.bar.SetValue(t.value)
 		v.detail.SetText(t.detail)
