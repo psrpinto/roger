@@ -10,14 +10,6 @@ import (
 	"github.com/pkg/sftp"
 )
 
-// InternalStorage is the MPC's internal storage, where projects, samples and
-// plugins go. The MPC mounts it at /media/az01-internal-sd too.
-const InternalStorage = "/sdcard"
-
-// FactoryContent is the MPC's factory content, such as its instruments' sounds.
-// It's read-only, and the MPC mounts it at /media/acvs-synths too.
-const FactoryContent = "/synths"
-
 // remote is an MPC's files, over SFTP.
 type remote struct {
 	c *sftp.Client
@@ -30,8 +22,8 @@ func Remote(c *sftp.Client) FS {
 }
 
 func (r remote) Home() (string, error) {
-	if e, err := r.Stat(InternalStorage); err == nil && e.Dir() {
-		return InternalStorage, nil
+	if m, err := ReadMounts(r); err == nil && m.Storage != "" {
+		return m.Storage, nil
 	}
 	// Somewhere other than an MPC, such as a test server.
 	if wd, err := r.c.Getwd(); err == nil {

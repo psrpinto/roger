@@ -11,19 +11,25 @@ import (
 // mpcPlaces returns the MPC's places in f: its internal storage, its factory
 // content, then each drive plugged in, and the whole system if system is true.
 func mpcPlaces(f files.FS, system bool) []filepane.Place {
-	var places []filepane.Place
-	if e, err := f.Stat(files.InternalStorage); err == nil && e.Dir() {
-		places = append(places, filepane.Place{Name: lang.L("Internal storage"), Path: files.InternalStorage})
-	}
-	if e, err := f.Stat(files.FactoryContent); err == nil && e.Dir() {
-		places = append(places, filepane.Place{Name: lang.L("Factory content"), Path: files.FactoryContent, ReadOnly: true})
-	}
-	drives, err := files.Drives(f)
+	m, err := files.ReadMounts(f)
 	if err != nil {
-		fyne.LogError("failed to list the MPC's drives", err)
+		fyne.LogError("failed to read the MPC's mounts", err)
 	}
-	for _, d := range drives {
-		places = append(places, filepane.Place{Name: d.Name, Path: d.Path})
+	return places(m, system)
+}
+
+// places returns the places in m, and the whole system if system is true.
+// Factory content is read-only in the app, as it is on the MPC.
+func places(m files.Mounts, system bool) []filepane.Place {
+	var places []filepane.Place
+	if m.Storage != "" {
+		places = append(places, filepane.Place{Name: lang.L("Internal storage"), Path: m.Storage, ReadOnly: m.StorageReadOnly})
+	}
+	if m.Factory != "" {
+		places = append(places, filepane.Place{Name: lang.L("Factory content"), Path: m.Factory, ReadOnly: true})
+	}
+	for _, d := range m.Drives {
+		places = append(places, filepane.Place{Name: d.Name, Path: d.Path, ReadOnly: d.ReadOnly})
 	}
 	if system {
 		places = append(places, filepane.Place{Name: lang.L("Whole system"), Path: "/"})

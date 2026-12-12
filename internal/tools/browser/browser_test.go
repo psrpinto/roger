@@ -196,3 +196,24 @@ func TestSettings(t *testing.T) {
 		t.Error("checking it didn't turn system files on")
 	}
 }
+
+func TestPlaces(t *testing.T) {
+	test.NewTempApp(t)
+	m := files.Mounts{
+		Storage: "/storage", StorageReadOnly: true, Factory: "/synths",
+		Drives: []files.Drive{{Name: "LOCKED", Path: "/media/LOCKED", ReadOnly: true}, {Name: "SAMPLES", Path: "/media/SAMPLES"}},
+	}
+	want := []filepane.Place{
+		{Name: "Internal storage", Path: "/storage", ReadOnly: true},
+		{Name: "Factory content", Path: "/synths", ReadOnly: true},
+		{Name: "LOCKED", Path: "/media/LOCKED", ReadOnly: true},
+		{Name: "SAMPLES", Path: "/media/SAMPLES"},
+		{Name: "Whole system", Path: "/"},
+	}
+	if got := places(m, true); !slices.Equal(got, want) {
+		t.Errorf("places = %+v, want %+v", got, want)
+	}
+	if got := places(files.Mounts{}, false); len(got) != 0 {
+		t.Errorf("places without mounts = %+v, want none", got)
+	}
+}
