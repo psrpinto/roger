@@ -96,6 +96,14 @@ func TestHelpWhileToolShows(t *testing.T) {
 	w.ShowDevices()
 	assertHelp("Devices", -1)
 
+	// Leaving a tool leaves no gap where the help button was.
+	w.showTool(0)
+	w.ShowHome()
+	at := fyne.CurrentApp().Driver().AbsolutePositionForObject
+	if gap := at(w.settingsButton).X - (at(w.feedbackButton).X + w.feedbackButton.Size().Width); gap > theme.Padding() {
+		t.Errorf("a gap of %v before the settings button, want the padding", gap)
+	}
+
 	// The button opens the help of the tool shown.
 	w.showTool(0)
 	test.Tap(w.helpButton)

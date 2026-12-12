@@ -375,10 +375,12 @@ func (w *Window) show(view fyne.CanvasObject, name string, back func()) {
 		w.wordmark.Hide()
 		w.title.Show()
 	}
+	// The help button is hidden before the bar is laid out again: hiding it
+	// doesn't, which left a gap where it was.
+	w.helpButton.Hide()
 	w.bar.Refresh()
 	w.current, w.openTool = nil, -1
 	w.settingsButton.SetIcon(theme.SettingsIcon())
-	w.helpButton.Hide()
 	for _, item := range w.helpItems {
 		if item != nil {
 			item.Disabled = true
