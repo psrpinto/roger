@@ -8,6 +8,12 @@ for dir in /sdcard /storage /nvme; do
   fi
 done
 
+# The device tree gives the model's product code, as a string ending in a NUL.
+if [ -n "${PRODUCT_CODE:-}" ]; then
+  mkdir -p /sys/firmware/devicetree/base
+  printf '%s\0' "$PRODUCT_CODE" >/sys/firmware/devicetree/base/inmusic,product-code
+fi
+
 # The Developer Panel is on.
 /usr/sbin/sshd
 exec sleep infinity

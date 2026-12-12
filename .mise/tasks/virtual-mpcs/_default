@@ -159,12 +159,16 @@ for n in "${selected[@]}"; do
 
   # Not --rm: turning a virtual MPC off stops its container, and on starts it
   # again. Read-only, as the MPC's root filesystem is. On loopback only, where
-  # pf sends $ip's port 22.
+  # pf sends $ip's port 22. The entrypoint writes the product code where the
+  # MPC's device tree gives it, in a tmpfs at /sys/firmware: Docker hides
+  # /sys/firmware under an empty read-only tmpfs of its own, after the
+  # container's mounts, unless its system paths are unconfined.
   docker rm -f "$name" >/dev/null 2>&1 || true
   remove_volumes "$name"
   # shellcheck disable=SC2046 # mounts prints separate arguments, none with spaces.
   docker run -d --init --name "$name" --hostname "$name" -p "127.0.0.1:$((2200 + n)):22" \
     --read-only --tmpfs /run --tmpfs /tmp \
+    --security-opt systempaths=unconfined --tmpfs /sys/firmware -e "PRODUCT_CODE=$code" \
     $(mounts "$code" "$name") \
     "$image:gen$gen" >/dev/null
 
