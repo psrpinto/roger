@@ -795,9 +795,13 @@ func (s *Screen) support(id string) []fyne.CanvasObject {
 	} else {
 		return nil
 	}
-	note := paragraph(text)
-	note.Importance = widget.LowImportance
-	return []fyne.CanvasObject{note}
+	// A warning icon in the theme's amber marks it, lined up with the text
+	// above, which labels inset. The icon stays at the first line's height
+	// when the text wraps.
+	icon := widget.NewIcon(theme.NewWarningThemedResource(theme.WarningIcon()))
+	inner := theme.InnerPadding()
+	iconBox := container.New(layout.NewCustomPaddedLayout(inner, 0, inner, 0), container.NewVBox(icon))
+	return []fyne.CanvasObject{container.NewBorder(nil, nil, iconBox, nil, paragraph(text))}
 }
 
 // connectionText says what state the connection to the active device is in,
