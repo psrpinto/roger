@@ -158,8 +158,8 @@ func (s *Screen) renderGuide(g *guide) {
 	g.overlay.Show()
 }
 
-// note says quietly why the app isn't connected to the active device, with
-// a link that opens Devices.
+// note says quietly that the app isn't connected to an MPC, with a link
+// that opens Devices.
 type note struct {
 	box      *fyne.Container
 	label    *widget.Label
@@ -169,8 +169,8 @@ type note struct {
 	onShown func(bool)
 }
 
-// Note returns a few lines that say why the app isn't connected to the
-// active device, or that none is, with a link that opens Devices. They're
+// Note returns a line that says the app isn't connected to the active
+// device, or that no MPC is, with a link that opens Devices. They're
 // centred, and wrap to the width they're given. The note is hidden while the
 // app is connected, and whenever the guides are. onShown is told whether it
 // shows each time that may have changed, and once now; it may be nil. Each
@@ -188,7 +188,7 @@ func (s *Screen) Note(onShown func(shown bool)) fyne.CanvasObject {
 	return n.box
 }
 
-// renderNotes shows in each note why the app isn't connected.
+// renderNotes shows in each note that the app isn't connected.
 func (s *Screen) renderNotes() {
 	for _, n := range s.notes {
 		s.renderNote(n)
@@ -198,19 +198,16 @@ func (s *Screen) renderNotes() {
 func (s *Screen) renderNote(n *note) {
 	names := s.activeName()
 	t := s.trouble()
-	switch t {
-	case noAccess:
-		n.label.SetText(lang.L("The app needs local network access to connect to your MPC."))
-	case nonePaired:
-		n.label.SetText(lang.L("Pair your MPC to use the tools that need it."))
-	case noneActive:
-		n.label.SetText(lang.L("Make one of your paired MPCs active to use the tools that need it."))
-	case connectingSlowly:
+	// The note only says the MPC isn't connected: Devices, and the guide over
+	// a tool, say why.
+	switch {
+	case t == noTrouble:
+	case t == connectingSlowly:
 		n.label.SetText(lang.L("Connecting to {{.Name}}…", names))
-	case noTrouble:
+	case names["Name"] != nil:
+		n.label.SetText(lang.L("{{.Name}} isn't connected.", names))
 	default:
-		names["Reason"] = disconnectedReason(s.conn.err)
-		n.label.SetText(lang.L("Not connected to {{.Name}}: {{.Reason}}.", names))
+		n.label.SetText(lang.L("No MPC connected."))
 	}
 	if t == connectingSlowly {
 		n.activity.Show()
