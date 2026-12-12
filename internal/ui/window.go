@@ -75,6 +75,9 @@ type Window struct {
 	// help. Each is enabled only while its tool shows.
 	helpButton *widget.Button
 	helpItems  []*fyne.MenuItem
+	// settingsButton opens Settings, in the open tool's colour while one is
+	// open, since Settings then opens on the tool's section.
+	settingsButton *widget.Button
 	// toolItems are the View menu's items, by tool.
 	toolItems []*fyne.MenuItem
 	wordmark  *widget.Label
@@ -97,14 +100,14 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	w.wordmark = widget.NewLabelWithStyle(name, fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
 	w.wordmark.SizeName = theme.SizeNameHeadingText
 	w.wordmark.Importance = widget.HighImportance
-	settingsButton := widget.NewButtonWithIcon("", theme.SettingsIcon(), w.ShowSettings)
-	settingsButton.Importance = widget.LowImportance
+	w.settingsButton = widget.NewButtonWithIcon("", theme.SettingsIcon(), w.ShowSettings)
+	w.settingsButton.Importance = widget.LowImportance
 	// The dot is transparent rather than hidden: box layouts give hidden
 	// objects no size, and showing one doesn't lay its parents out again.
 	w.updateDot = canvas.NewRectangle(color.Transparent)
 	w.updateDot.SetMinSize(fyne.NewSquareSize(8))
 	w.updateDot.CornerRadius = 4
-	settingsCorner := container.NewStack(settingsButton, container.NewPadded(container.NewVBox(container.NewHBox(layout.NewSpacer(), w.updateDot))))
+	settingsCorner := container.NewStack(w.settingsButton, container.NewPadded(container.NewVBox(container.NewHBox(layout.NewSpacer(), w.updateDot))))
 	w.devicesButton = devices.NewButton(w.ShowDevices)
 	w.activity = activity.New(fyne.Do)
 	w.backButton = widget.NewButtonWithIcon("", theme.NavigateBackIcon(), w.goBack)
@@ -120,8 +123,9 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	lowered := layout.NewCustomPaddedLayout(theme.Padding(), 0, 0, 0)
 	w.helpButton = widget.NewButtonWithIcon("", theme.QuestionIcon(), func() { w.showHelp(w.openTool) })
 	w.helpButton.Importance = widget.LowImportance
-	w.title = container.NewHBox(container.New(lowered, w.backButton), w.titleName, container.New(lowered, w.helpButton))
-	w.bar = container.NewBorder(nil, nil, container.NewStack(w.wordmark, w.title), container.NewHBox(w.devicesButton, w.activity.Button(), settingsCorner))
+	w.title = container.NewHBox(container.New(lowered, w.backButton), w.titleName)
+	// The help button shows by Settings while a tool with help is open.
+	w.bar = container.NewBorder(nil, nil, container.NewStack(w.wordmark, w.title), container.NewHBox(w.devicesButton, w.activity.Button(), w.helpButton, settingsCorner))
 	top := container.NewVBox(w.bar, widget.NewSeparator())
 
 	w.devices = devices.New(ctx, a, w.setDevice, w.ShowDevices, func(client *mpc.Client) {
@@ -320,6 +324,7 @@ func (w *Window) showTool(i int) {
 	w.show(w.home.Open(i), w.tools[i].Name, w.ShowHome)
 	w.current = func() { w.showTool(i) }
 	w.openTool = i
+	w.settingsButton.SetIcon(theme.NewColoredResource(theme.SettingsIcon(), w.tools[i].Color))
 	if item := w.helpItems[i]; item != nil {
 		item.Disabled = false
 		w.helpButton.SetIcon(theme.NewColoredResource(theme.QuestionIcon(), w.tools[i].Color))
@@ -361,6 +366,7 @@ func (w *Window) show(view fyne.CanvasObject, name string, back func()) {
 	}
 	w.bar.Refresh()
 	w.current, w.openTool = nil, -1
+	w.settingsButton.SetIcon(theme.SettingsIcon())
 	w.helpButton.Hide()
 	for _, item := range w.helpItems {
 		if item != nil {

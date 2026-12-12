@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/theme"
 
 	"github.com/psrpinto/roger/internal/ui/settings"
 )
@@ -58,7 +59,8 @@ func TestSettingsGoesBackToOrigin(t *testing.T) {
 	}
 }
 
-// The help button and the Help menu's item of a tool show only while it does.
+// The help button and the Help menu's item of a tool show only while it
+// does, and the settings button takes its colour.
 func TestHelpWhileToolShows(t *testing.T) {
 	w := newTestWindow(t)
 	assertHelp := func(view string, tool int) {
@@ -70,6 +72,14 @@ func TestHelpWhileToolShows(t *testing.T) {
 			if item.Disabled != (i != tool) {
 				t.Errorf("%s: %q enabled %v", view, item.Label, !item.Disabled)
 			}
+		}
+		// Settings is in the tool's colour while it shows.
+		want := theme.SettingsIcon().Name()
+		if tool >= 0 {
+			want = theme.NewColoredResource(theme.SettingsIcon(), w.tools[tool].Color).Name()
+		}
+		if got := w.settingsButton.Icon.Name(); got != want {
+			t.Errorf("%s: settings icon %q, want %q", view, got, want)
 		}
 	}
 	assertHelp("home", -1)
