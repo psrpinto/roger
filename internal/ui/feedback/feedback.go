@@ -41,8 +41,8 @@ const (
 
 // Info is what a discussion says about where it comes from.
 type Info struct {
-	// Version is the app's version, and System the system it runs on and
-	// its architecture.
+	// Version is the app's version, and System the system it runs on, its
+	// version and the architecture.
 	Version, System string
 	// Model is the active MPC's model, or empty if it isn't known.
 	Model string
@@ -182,16 +182,7 @@ func (f *Feedback) info() Info {
 	if f.model != nil {
 		model = f.model()
 	}
-	return Info{Version: version, System: system(runtime.GOOS, runtime.GOARCH), Model: model}
-}
-
-// system names the system goos and the architecture goarch.
-func system(goos, goarch string) string {
-	name := map[string]string{"darwin": "macOS", "windows": "Windows", "linux": "Linux"}[goos]
-	if name == "" {
-		name = goos
-	}
-	return name + " (" + goarch + ")"
+	return Info{Version: version, System: system(runtime.GOARCH), Model: model}
 }
 
 // withForm are the categories with a form on GitHub

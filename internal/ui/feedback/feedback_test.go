@@ -48,14 +48,6 @@ func TestNewURL(t *testing.T) {
 	}
 }
 
-func TestSystem(t *testing.T) {
-	for goos, want := range map[string]string{"darwin": "macOS (arm64)", "windows": "Windows (arm64)", "linux": "Linux (arm64)", "freebsd": "freebsd (arm64)"} {
-		if got := system(goos, "arm64"); got != want {
-			t.Errorf("system(%s) = %q, want %q", goos, got, want)
-		}
-	}
-}
-
 // openApp is a test app that remembers the addresses it opens.
 type openApp struct {
 	fyne.App
