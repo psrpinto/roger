@@ -49,7 +49,7 @@ func NewStatus(ctx context.Context, a fyne.App, setUp func()) *Status {
 		box.Add(gap)
 		box.Add(heading(lang.L("Files and folders")))
 		box.Add(rows)
-		box.Add(paragraph(lang.L("macOS asks the first time the Browser opens each of these. To change your answer, turn it on or off in System Settings, then reopen the app when macOS asks.")))
+		box.Add(paragraph(lang.L("macOS asks the first time the app opens each of these. To change your answer, turn it on or off in System Settings, then reopen the app when macOS asks.")))
 		box.Add(container.NewHBox(widget.NewButton(lang.L("Open System Settings"), func() { OpenFolderSettings(a) })))
 	}
 	return s
