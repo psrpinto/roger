@@ -1,5 +1,5 @@
 // Package settings is the Settings view: updates, the release notes,
-// permissions, information about the app and the tools' settings.
+// permissions, information about the app, feedback and the tools' settings.
 package settings
 
 import (
@@ -13,6 +13,8 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+
+	appfeedback "github.com/psrpinto/roger/internal/ui/feedback"
 )
 
 // ToolSection is a tool's section of Settings.
@@ -36,14 +38,17 @@ type View struct {
 }
 
 // NewView returns the Settings view. permissions is the Permissions section,
-// or nil on systems that ask for none, and tools the tools' sections, listed
-// under a header.
-func NewView(a fyne.App, updates *Updates, permissions fyne.CanvasObject, tools []ToolSection) *View {
+// or nil on systems that ask for none, feedback the Feedback section, and
+// tools the tools' sections, listed under a header.
+func NewView(a fyne.App, updates *Updates, permissions, feedback fyne.CanvasObject, tools []ToolSection) *View {
 	rows := []row{{name: lang.L("Updates"), icon: theme.DownloadIcon(), view: updates.View()}}
 	if permissions != nil {
 		rows = append(rows, row{name: lang.L("Permissions"), icon: theme.VisibilityIcon(), view: permissions})
 	}
-	rows = append(rows, row{name: lang.L("About"), icon: theme.InfoIcon(), view: aboutView(a)})
+	rows = append(rows,
+		row{name: lang.L("About"), icon: theme.InfoIcon(), view: aboutView(a)},
+		row{name: lang.L("Feedback"), icon: appfeedback.Icon(), view: feedback},
+	)
 	v := &View{}
 	if len(tools) > 0 {
 		rows = append(rows, row{name: lang.L("Tools"), header: true})

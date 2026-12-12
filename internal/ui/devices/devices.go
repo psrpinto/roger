@@ -779,6 +779,21 @@ func (s *Screen) pairedCard(d discovery.Device) fyne.CanvasObject {
 	return deviceCard(shown, nil, status, s.support(d.ID), container.NewBorder(nil, nil, nil, container.NewHBox(rename, forget), left...))
 }
 
+// ActiveModel returns the name of the active device's model, for feedback:
+// for a model the app doesn't know, its product code, in English, as
+// feedback is written. It's "" while no device is active or its model wasn't
+// read.
+func (s *Screen) ActiveModel() string {
+	code := s.models[s.active]
+	if s.active == "" || code == "" {
+		return ""
+	}
+	if m, ok := mpc.ModelOf(code); ok {
+		return m.Name
+	}
+	return "Unknown model (" + code + ")"
+}
+
 // support says, for a paired device whose model's support is experimental,
 // that it is. It says nothing for a supported model, or one the app couldn't
 // read.

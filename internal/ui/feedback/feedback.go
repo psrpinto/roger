@@ -1,0 +1,199 @@
+// Package feedback sends feedback: it opens a new discussion in the app's
+// GitHub Discussions, in the category the user picks, with the app's version,
+// the system and the MPC's model filled in.
+package feedback
+
+import (
+	_ "embed"
+	"net/url"
+	"runtime"
+	"strings"
+
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/dialog"
+	"fyne.io/fyne/v2/lang"
+	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
+
+	"github.com/psrpinto/roger/internal/ui/dialogs"
+)
+
+// feedbackIcon is Material Icons' "feedback" (Apache-2.0), the family the
+// theme's icons come from.
+//
+//go:embed feedback.svg
+var feedbackIcon []byte
+
+// Icon is feedback's icon, a speech bubble.
+func Icon() fyne.Resource {
+	return theme.NewThemedResource(fyne.NewStaticResource("feedback.svg", feedbackIcon))
+}
+
+// Category is a category of the app's GitHub Discussions, by its slug.
+type Category string
+
+const (
+	Problem  Category = "problems"
+	Idea     Category = "ideas"
+	Question Category = "q-a"
+)
+
+// Info is what a discussion says about where it comes from.
+type Info struct {
+	// Version is the app's version, and System the system it runs on and
+	// its architecture.
+	Version, System string
+	// Model is the active MPC's model, or empty if it isn't known.
+	Model string
+}
+
+// Feedback opens new discussions, from its view or its dialog.
+type Feedback struct {
+	app fyne.App
+	// model returns the active MPC's model, or "". It's asked each time a
+	// discussion opens, since the active MPC changes.
+	model func() string
+}
+
+// New returns feedback for a. model returns the active MPC's model, or "" if
+// it isn't known.
+func New(a fyne.App, model func() string) *Feedback {
+	return &Feedback{app: a, model: model}
+}
+
+// choices are the kinds of feedback, a button each.
+var choices = []struct {
+	label    string
+	category Category
+}{
+	{"Report a problem", Problem},
+	{"Suggest an idea", Idea},
+	{"Ask a question", Question},
+}
+
+// View returns what feedback is, and a button for each kind. Each call makes
+// a new one, since Settings and the dialog may show at once.
+func (f *Feedback) View() fyne.CanvasObject {
+	problem := problemLabel()
+	buttons := container.NewHBox()
+	for _, c := range choices {
+		buttons.Add(widget.NewButton(lang.L(c.label), func() { f.openOrSay(c.category, problem) }))
+	}
+	return container.NewVBox(explanation(), buttons, problem)
+}
+
+// Show shows what feedback is in a dialog over w, with a button for each
+// kind after Close. A kind's button closes it once the browser opens.
+func (f *Feedback) Show(w fyne.Window) {
+	problem := problemLabel()
+	// Spaced from the buttons as the app's other dialogs are (dialogs.New).
+	content := container.New(layout.NewCustomPaddedLayout(0, 2*theme.Padding(), 0, 0), container.NewVBox(explanation(), problem))
+	d := dialog.NewCustomWithoutButtons(lang.L("Send feedback"), content, w)
+	closeButton := dialogs.NewButton(lang.L("Close"), d.Hide)
+	buttons := []*dialogs.Button{closeButton}
+	for _, c := range choices {
+		buttons = append(buttons, dialogs.NewButton(lang.L(c.label), func() {
+			if f.openOrSay(c.category, problem) {
+				d.Hide()
+			} else {
+				dialogs.Fit(d)
+			}
+		}))
+	}
+	dialogs.SetButtons(d, buttons...)
+	dialogs.ShowFitted(d)
+	w.Canvas().Focus(closeButton)
+}
+
+// explanation says where feedback goes, and what makes a good report.
+func explanation() *widget.Label {
+	text := widget.NewLabel(lang.L("Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a problem, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you."))
+	text.Wrapping = fyne.TextWrapWord
+	return text
+}
+
+// problemLabel returns a hidden label for the browser failing to open.
+func problemLabel() *widget.Label {
+	l := widget.NewLabel("")
+	l.Wrapping = fyne.TextWrapWord
+	l.Importance = widget.DangerImportance
+	l.Hide()
+	return l
+}
+
+// openOrSay opens a new discussion in category c, and reports whether the
+// browser opened, saying in problem why not if it didn't.
+func (f *Feedback) openOrSay(c Category, problem *widget.Label) bool {
+	if err := f.open(c); err != nil {
+		fyne.LogError("failed to open feedback", err)
+		problem.SetText(lang.L("The browser didn't open: {{.Error}}", map[string]any{"Error": err.Error()}))
+		problem.Show()
+		return false
+	}
+	return true
+}
+
+// open opens a new discussion in category c in the browser.
+func (f *Feedback) open(c Category) error {
+	return f.app.OpenURL(newURL(f.app.Metadata().Custom["Repo"], c, f.info()))
+}
+
+// info says where a discussion comes from.
+func (f *Feedback) info() Info {
+	meta := f.app.Metadata()
+	version := meta.Version
+	if !meta.Release {
+		version += " (development build)"
+	}
+	var model string
+	if f.model != nil {
+		model = f.model()
+	}
+	return Info{Version: version, System: system(runtime.GOOS, runtime.GOARCH), Model: model}
+}
+
+// system names the system goos and the architecture goarch.
+func system(goos, goarch string) string {
+	name := map[string]string{"darwin": "macOS", "windows": "Windows", "linux": "Linux"}[goos]
+	if name == "" {
+		name = goos
+	}
+	return name + " (" + goarch + ")"
+}
+
+// The discussions are written in English, whatever language the app shows,
+// so their text isn't translated.
+var prompts = map[Category][]string{
+	Problem:  {"What happened?", "What did you expect?", "Steps to reproduce"},
+	Idea:     {"Your idea"},
+	Question: {"Your question"},
+}
+
+// newURL returns the address of a new discussion in category c of the
+// GitHub repository repo, as owner/name, filled in with headings for what to
+// say and with i. Category forms take i from the field details, and the
+// others from the body.
+func newURL(repo string, c Category, i Info) *url.URL {
+	details := detailsText(i)
+	var body strings.Builder
+	for _, p := range prompts[c] {
+		body.WriteString("### " + p + "\n\n\n\n")
+	}
+	body.WriteString("### Details\n\n" + details)
+	q := url.Values{}
+	q.Set("category", string(c))
+	q.Set("body", body.String())
+	q.Set("details", details)
+	return &url.URL{Scheme: "https", Host: "github.com", Path: "/" + repo + "/discussions/new", RawQuery: q.Encode()}
+}
+
+// detailsText lists i, a line each, leaving out what isn't known.
+func detailsText(i Info) string {
+	lines := []string{"- Version: " + i.Version, "- System: " + i.System}
+	if i.Model != "" {
+		lines = append(lines, "- MPC: "+i.Model)
+	}
+	return strings.Join(lines, "\n") + "\n"
+}

@@ -300,6 +300,7 @@ func TestModels(t *testing.T) {
 	assertPaired(t, s, one)
 	h.connected(one.Host)
 	assertLabel(t, s.pairedBox, experimental)
+	assertActiveModel(t, s, "MPC One (Gen 2)")
 	if s := h.screen(); !hasLabel(s.pairedBox, experimental) {
 		t.Error("the model isn't remembered")
 	}
@@ -315,6 +316,7 @@ func TestModels(t *testing.T) {
 	if s.models[xse.ID] != "ACV5S" {
 		t.Errorf("xse's model = %q, want ACV5S", s.models[xse.ID])
 	}
+	assertActiveModel(t, s, "MPC X SE")
 	if notes := countLabels(s.pairedBox, "experimental."); notes != 1 {
 		t.Errorf("%d notes of experimental support, want only one's", notes)
 	}
@@ -323,6 +325,7 @@ func TestModels(t *testing.T) {
 	s.setModel(xse.ID, "ACVZ")
 	s.render()
 	assertLabel(t, s.pairedBox, lang.L("Support for this model is experimental."))
+	assertActiveModel(t, s, "Unknown model (ACVZ)")
 
 	// Forgetting a device forgets its model.
 	s.forget(one.ID)
@@ -795,4 +798,13 @@ func TestRenameHidden(t *testing.T) {
 	test.Tap(findButton(t, s.pairedBox, lang.L("Rename")))
 	s.Hidden()
 	findButton(t, s.pairedBox, lang.L("Rename"))
+}
+
+// assertActiveModel checks the model s says the active device is, for
+// feedback.
+func assertActiveModel(t *testing.T, s *Screen, want string) {
+	t.Helper()
+	if got := s.ActiveModel(); got != want {
+		t.Errorf("active model %q, want %q", got, want)
+	}
 }

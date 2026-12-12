@@ -24,6 +24,7 @@ import (
 	"github.com/psrpinto/roger/internal/ui/activity"
 	"github.com/psrpinto/roger/internal/ui/devices"
 	"github.com/psrpinto/roger/internal/ui/dialogs"
+	"github.com/psrpinto/roger/internal/ui/feedback"
 	"github.com/psrpinto/roger/internal/ui/help"
 	"github.com/psrpinto/roger/internal/ui/home"
 	"github.com/psrpinto/roger/internal/ui/permissions"
@@ -86,6 +87,8 @@ type Window struct {
 	// devicesButton shows the active device's name, and whether the app is
 	// connected to it.
 	devicesButton *devices.Button
+	// feedback opens new discussions on the app's GitHub Discussions.
+	feedback *feedback.Feedback
 	// size keeps the window's size until the app quits.
 	size *sizeKeeper
 }
@@ -134,6 +137,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 			w.home.SetClient(client)
 		}
 	})
+	w.feedback = feedback.New(a, w.devices.ActiveModel)
 	// Each tool's work shows in the activity under its name, in its colour.
 	browserActivity := w.activity.Source(lang.L("Browser"), apptheme.ColorNameYellow)
 	maker := expmkr.New(w.activity.Source(lang.L("Expansion maker"), apptheme.ColorNamePurple))
@@ -165,7 +169,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	for _, t := range w.tools {
 		toolSettings = append(toolSettings, settings.ToolSection{Name: t.Name, Icon: t.Icon, Color: t.Color, View: t.Settings})
 	}
-	w.settings = settings.NewView(a, updates, permissionsView, toolSettings)
+	w.settings = settings.NewView(a, updates, permissionsView, w.feedback.View(), toolSettings)
 	w.settingsOrigin = w.ShowHome
 	w.body = container.NewStack()
 
