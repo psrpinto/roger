@@ -194,29 +194,24 @@ func system(goos, goarch string) string {
 	return name + " (" + goarch + ")"
 }
 
-// The discussions are written in English, whatever language the app shows,
-// so their text isn't translated.
-var prompts = map[Category][]string{
-	Bug:      {"What happened?", "What did you expect?", "Steps to reproduce"},
-	Idea:     {"Your idea"},
-	Question: {"Your question"},
-}
+// withForm are the categories with a form on GitHub
+// (.github/DISCUSSION_TEMPLATE), which takes the details from its field
+// details. The others take them in the body.
+var withForm = map[Category]bool{Bug: true, Idea: true}
 
 // newURL returns the address of a new discussion in category c of the
-// GitHub repository repo, as owner/name, filled in with headings for what to
-// say and with i. Category forms take i from the field details, and the
-// others from the body.
+// GitHub repository repo, as owner/name, filled in with i: in the form's
+// details field, or in a body that leaves room for the question above them.
+// The discussions are written in English, whatever language the app shows,
+// so the body isn't translated.
 func newURL(repo string, c Category, i Info) *url.URL {
-	details := detailsText(i)
-	var body strings.Builder
-	for _, p := range prompts[c] {
-		body.WriteString("### " + p + "\n\n\n\n")
-	}
-	body.WriteString("### Details\n\n" + details)
 	q := url.Values{}
 	q.Set("category", string(c))
-	q.Set("body", body.String())
-	q.Set("details", details)
+	if withForm[c] {
+		q.Set("details", detailsText(i))
+	} else {
+		q.Set("body", "### Your question\n\n\n\n### Details\n\n"+detailsText(i))
+	}
 	return &url.URL{Scheme: "https", Host: "github.com", Path: "/" + repo + "/discussions/new", RawQuery: q.Encode()}
 }
 

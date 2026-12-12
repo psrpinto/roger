@@ -14,32 +14,37 @@ import (
 )
 
 func TestNewURL(t *testing.T) {
-	info := Info{Version: "0.1.0", System: "macOS (arm64)", Model: "MPC X SE"}
-	for _, c := range []Category{Bug, Idea, Question} {
-		u := newURL("owner/repo", c, info)
+	info := Info{Version: "0.1.0", System: "macOS 15.8.3 (arm64)", Model: "MPC X SE"}
+	for _, c := range []struct {
+		category Category
+		// field is where the details go: a form's field, or the body.
+		field, other string
+	}{{Bug, "details", "body"}, {Idea, "details", "body"}, {Question, "body", "details"}} {
+		u := newURL("owner/repo", c.category, info)
 		if got, want := u.Scheme+"://"+u.Host+u.Path, "https://github.com/owner/repo/discussions/new"; got != want {
-			t.Errorf("%s: address %s, want %s", c, got, want)
+			t.Errorf("%s: address %s, want %s", c.category, got, want)
 		}
 		q := u.Query()
-		if q.Get("category") != string(c) {
-			t.Errorf("%s: category %q", c, q.Get("category"))
+		if q.Get("category") != string(c.category) {
+			t.Errorf("%s: category %q", c.category, q.Get("category"))
 		}
-		for _, field := range []string{"body", "details"} {
-			for _, want := range []string{"- Version: 0.1.0", "- System: macOS (arm64)", "- MPC: MPC X SE"} {
-				if !strings.Contains(q.Get(field), want) {
-					t.Errorf("%s: %s %q lacks %q", c, field, q.Get(field), want)
-				}
+		for _, want := range []string{"- Version: 0.1.0", "- System: macOS 15.8.3 (arm64)", "- MPC: MPC X SE"} {
+			if !strings.Contains(q.Get(c.field), want) {
+				t.Errorf("%s: %s %q lacks %q", c.category, c.field, q.Get(c.field), want)
 			}
 		}
-		if !strings.Contains(q.Get("body"), "### "+prompts[c][0]) {
-			t.Errorf("%s: body %q lacks its first heading", c, q.Get("body"))
+		if q.Has(c.other) {
+			t.Errorf("%s: has a %s too", c.category, c.other)
 		}
+	}
+	if body := newURL("owner/repo", Question, info).Query().Get("body"); !strings.HasPrefix(body, "### Your question\n") {
+		t.Errorf("question's body %q doesn't start with its heading", body)
 	}
 
 	// A model that isn't known is left out.
 	info.Model = ""
-	if body := newURL("owner/repo", Bug, info).Query().Get("body"); strings.Contains(body, "MPC:") {
-		t.Errorf("body %q names a model", body)
+	if details := newURL("owner/repo", Bug, info).Query().Get("details"); strings.Contains(details, "MPC:") {
+		t.Errorf("details %q name a model", details)
 	}
 }
 
@@ -78,7 +83,7 @@ func TestButtons(t *testing.T) {
 			t.Fatalf("%s opened %d addresses in all, want %d", c.label, len(a.opened), i+1)
 		}
 		q := a.opened[i].Query()
-		if q.Get("category") != string(c.category) || !strings.Contains(q.Get("details"), "- MPC: "+model) {
+		if q.Get("category") != string(c.category) || !strings.Contains(q.Get("details")+q.Get("body"), "- MPC: "+model) {
 			t.Errorf("%s opened %s", c.label, a.opened[i])
 		}
 		model = "MPC Live III"
