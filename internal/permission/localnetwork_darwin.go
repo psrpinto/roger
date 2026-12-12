@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/psrpinto/roger-companion/internal/discovery"
+	"github.com/psrpinto/roger/internal/discovery"
 )
 
 // LocalNetworkNeeded reports whether the system asks the user before the app

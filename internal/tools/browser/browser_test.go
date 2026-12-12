@@ -15,9 +15,9 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/ui/activity"
-	"github.com/psrpinto/roger-companion/internal/ui/filepane"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/ui/activity"
+	"github.com/psrpinto/roger/internal/ui/filepane"
 )
 
 // The panes, their copies and their drags are checked in the filepane

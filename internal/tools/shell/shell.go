@@ -11,7 +11,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/fyne-io/terminal"
 
-	"github.com/psrpinto/roger-companion/internal/mpc"
+	"github.com/psrpinto/roger/internal/mpc"
 )
 
 // terminalIcon is Material Icons' "terminal" (Apache-2.0), the family the

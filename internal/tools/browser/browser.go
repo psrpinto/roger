@@ -11,11 +11,11 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/mpc"
-	"github.com/psrpinto/roger-companion/internal/ui/activity"
-	"github.com/psrpinto/roger-companion/internal/ui/filepane"
-	"github.com/psrpinto/roger-companion/internal/ui/permissions"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/mpc"
+	"github.com/psrpinto/roger/internal/ui/activity"
+	"github.com/psrpinto/roger/internal/ui/filepane"
+	"github.com/psrpinto/roger/internal/ui/permissions"
 )
 
 // do runs f on the UI goroutine. Tests replace it.

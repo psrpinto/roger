@@ -4,8 +4,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/lang"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/ui/filepane"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/ui/filepane"
 )
 
 // mpcPlaces returns the MPC's places in f: its internal storage, its factory

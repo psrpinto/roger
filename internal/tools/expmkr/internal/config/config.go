@@ -9,7 +9,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
 )
 
 // flowStrings is a []string that marshals as a YAML flow sequence.

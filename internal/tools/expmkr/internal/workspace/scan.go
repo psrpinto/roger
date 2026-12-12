@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/sampler"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/sampler"
 )
 
 // Scan is what Scan found in the packs it was given.

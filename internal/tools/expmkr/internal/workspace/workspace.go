@@ -12,10 +12,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/config"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/examples"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/sampler"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/xpm"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/config"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/examples"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/sampler"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/xpm"
 )
 
 // The names of a workspace's folders.

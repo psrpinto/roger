@@ -4,7 +4,7 @@ package permission
 import (
 	"errors"
 
-	"github.com/psrpinto/roger-companion/internal/discovery"
+	"github.com/psrpinto/roger/internal/discovery"
 )
 
 // IsDenied reports whether err is the system refusing local network access,

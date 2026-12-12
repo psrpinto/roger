@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 
-	"github.com/psrpinto/roger-companion/internal/ui/popup"
+	"github.com/psrpinto/roger/internal/ui/popup"
 )
 
 var (

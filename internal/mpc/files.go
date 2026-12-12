@@ -5,7 +5,7 @@ import (
 
 	"github.com/pkg/sftp"
 
-	"github.com/psrpinto/roger-companion/internal/files"
+	"github.com/psrpinto/roger/internal/files"
 )
 
 // Files returns the MPC's files, over an SFTP session on the login. It needs

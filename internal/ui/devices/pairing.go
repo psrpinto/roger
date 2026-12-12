@@ -9,8 +9,8 @@ import (
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/discovery"
-	"github.com/psrpinto/roger-companion/internal/mpc"
+	"github.com/psrpinto/roger/internal/discovery"
+	"github.com/psrpinto/roger/internal/mpc"
 )
 
 // checkInterval is how often pairing checks the MPC while it waits for it.

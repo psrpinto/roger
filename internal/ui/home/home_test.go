@@ -10,7 +10,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/mpc"
+	"github.com/psrpinto/roger/internal/mpc"
 )
 
 // fakeView is a tool's view, which counts the times it was told it shows,

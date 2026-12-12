@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/ui/popup"
+	"github.com/psrpinto/roger/internal/ui/popup"
 )
 
 // view shows a task: on a card in the corner, or as an entry in the list.

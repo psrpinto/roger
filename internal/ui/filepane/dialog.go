@@ -9,7 +9,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/ui/dialogs"
+	"github.com/psrpinto/roger/internal/ui/dialogs"
 )
 
 // dialogWidth is the width of the Browser's dialogs, which fits most file

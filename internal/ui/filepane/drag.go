@@ -11,8 +11,8 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/ui/popup"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/ui/popup"
 )
 
 // dragOffset is how far the card of what's dragged is from the pointer, down

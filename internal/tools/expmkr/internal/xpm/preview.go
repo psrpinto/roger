@@ -7,8 +7,8 @@ import (
 	"github.com/go-audio/audio"
 	"github.com/go-audio/wav"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/sampler"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/sampler"
 )
 
 // previewPattern defines the 16th-note step positions (0–31) for each drum type

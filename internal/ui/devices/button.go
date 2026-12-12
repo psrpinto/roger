@@ -7,7 +7,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/mpc"
+	"github.com/psrpinto/roger/internal/mpc"
 )
 
 // Button opens the devices. It shows the active device's name, then whether

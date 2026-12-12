@@ -4,7 +4,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/lang"
 
-	"github.com/psrpinto/roger-companion/internal/files"
+	"github.com/psrpinto/roger/internal/files"
 )
 
 // describe returns failed, which says what failed, followed by why err

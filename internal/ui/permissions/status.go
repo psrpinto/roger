@@ -12,7 +12,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/permission"
+	"github.com/psrpinto/roger/internal/permission"
 )
 
 // Status shows whether the app has its permissions, in Settings.

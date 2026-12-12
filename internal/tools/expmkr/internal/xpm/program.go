@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
 )
 
 // RenderProgram returns a drum program named programName, made from the

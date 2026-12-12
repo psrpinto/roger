@@ -5,9 +5,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/sampler"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/xpm"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/sampler"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/xpm"
 )
 
 // Generate makes an expansion in Output of each of packs, as Scan returned

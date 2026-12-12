@@ -13,9 +13,9 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/workspace"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/xpm"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/workspace"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/xpm"
 )
 
 // The preview's colours: a sample on a pad of its type, one that filled a

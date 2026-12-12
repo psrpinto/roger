@@ -14,8 +14,8 @@ golangci-lint = "2.15.0"
 
 [env]
 APP_NAME = "Roger"
-APP_ID = "io.github.psrpinto.roger-companion"
-APP_REPO = "psrpinto/roger-companion"
+APP_ID = "io.github.psrpinto.roger"
+APP_REPO = "psrpinto/roger"
 # Release builds set APP_VERSION from the tag.
 APP_VERSION = "{{ get_env(name='APP_VERSION', default='0.0.0') }}"
 # Apple's linker warns "ignoring duplicate libraries: '-lobjc'" because cmd/go

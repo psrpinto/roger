@@ -1,4 +1,4 @@
-module github.com/psrpinto/roger-companion
+module github.com/psrpinto/roger
 
 go 1.27.4
 

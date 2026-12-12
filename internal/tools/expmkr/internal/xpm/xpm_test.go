@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
 )
 
 var defaults = Templates{Program: DefaultProgram, Expansion: DefaultExpansion}

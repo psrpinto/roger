@@ -15,7 +15,7 @@ import (
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/update"
+	"github.com/psrpinto/roger/internal/update"
 )
 
 // Preference keys.

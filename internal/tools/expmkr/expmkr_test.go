@@ -15,9 +15,9 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/config"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/workspace"
-	"github.com/psrpinto/roger-companion/internal/ui/activity"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/config"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/workspace"
+	"github.com/psrpinto/roger/internal/ui/activity"
 )
 
 // harness runs the view's updates on the test's goroutine: the work it runs

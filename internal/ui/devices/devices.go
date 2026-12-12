@@ -27,10 +27,10 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/discovery"
-	"github.com/psrpinto/roger-companion/internal/mpc"
-	"github.com/psrpinto/roger-companion/internal/permission"
-	"github.com/psrpinto/roger-companion/internal/ui/permissions"
+	"github.com/psrpinto/roger/internal/discovery"
+	"github.com/psrpinto/roger/internal/mpc"
+	"github.com/psrpinto/roger/internal/permission"
+	"github.com/psrpinto/roger/internal/ui/permissions"
 )
 
 // cardWidth is the width of a device's card, which sets the column's.

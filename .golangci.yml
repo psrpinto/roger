@@ -7,7 +7,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/psrpinto/roger-companion
+        - github.com/psrpinto/roger
 
 linters:
   exclusions:

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/psrpinto/roger-companion/internal/discovery"
+	"github.com/psrpinto/roger/internal/discovery"
 )
 
 func TestIsDenied(t *testing.T) {

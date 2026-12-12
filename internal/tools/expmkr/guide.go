@@ -9,7 +9,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/ui/permissions"
+	"github.com/psrpinto/roger/internal/ui/permissions"
 )
 
 // heading returns a page's title.

@@ -11,11 +11,11 @@ import (
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/kit"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/sampler"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/workspace"
-	"github.com/psrpinto/roger-companion/internal/ui/filepane"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/kit"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/sampler"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/workspace"
+	"github.com/psrpinto/roger/internal/ui/filepane"
 )
 
 var (

@@ -6,8 +6,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/lang"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/permission"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/permission"
 )
 
 // folderKey is the preference that holds the system's last answer for f:

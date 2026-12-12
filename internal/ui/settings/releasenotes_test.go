@@ -8,8 +8,8 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/changelog"
-	"github.com/psrpinto/roger-companion/internal/update"
+	"github.com/psrpinto/roger/internal/changelog"
+	"github.com/psrpinto/roger/internal/update"
 )
 
 // notesText returns the text of the labels and release notes in a view.

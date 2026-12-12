@@ -20,9 +20,9 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/ui/activity"
-	"github.com/psrpinto/roger-companion/internal/ui/dialogs"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/ui/activity"
+	"github.com/psrpinto/roger/internal/ui/dialogs"
 )
 
 // rooted is this computer's files, starting in home.

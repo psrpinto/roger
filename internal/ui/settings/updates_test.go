@@ -11,7 +11,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/update"
+	"github.com/psrpinto/roger/internal/update"
 )
 
 type fakeInstall struct {

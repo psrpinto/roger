@@ -6,8 +6,8 @@ import (
 
 	"fyne.io/fyne/v2/lang"
 
-	"github.com/psrpinto/roger-companion/internal/files"
-	"github.com/psrpinto/roger-companion/internal/ui/activity"
+	"github.com/psrpinto/roger/internal/files"
+	"github.com/psrpinto/roger/internal/ui/activity"
 )
 
 // job is a copy waiting or under way, of one or more items.

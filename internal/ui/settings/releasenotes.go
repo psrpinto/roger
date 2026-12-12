@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/changelog"
+	"github.com/psrpinto/roger/internal/changelog"
 )
 
 // NewReleaseNotes returns a view of the release notes, newest first: those of the update

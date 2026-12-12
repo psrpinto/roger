@@ -7,8 +7,8 @@ import (
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/test"
 
-	"github.com/psrpinto/roger-companion/internal/discovery"
-	"github.com/psrpinto/roger-companion/internal/mpc"
+	"github.com/psrpinto/roger/internal/discovery"
+	"github.com/psrpinto/roger/internal/mpc"
 )
 
 func TestPairingSteps(t *testing.T) {

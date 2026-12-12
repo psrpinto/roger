@@ -11,7 +11,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/ui/dialogs"
+	"github.com/psrpinto/roger/internal/ui/dialogs"
 )
 
 // helpMargin is the space between the help dialog and each edge of the

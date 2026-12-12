@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/permission"
+	"github.com/psrpinto/roger/internal/permission"
 )
 
 func TestGateStart(t *testing.T) {

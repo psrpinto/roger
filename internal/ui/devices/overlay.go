@@ -8,7 +8,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/ui/popup"
+	"github.com/psrpinto/roger/internal/ui/popup"
 )
 
 // overlay dims the view under it and shows content on a card in its middle,

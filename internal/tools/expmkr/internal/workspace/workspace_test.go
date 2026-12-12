@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/config"
-	"github.com/psrpinto/roger-companion/internal/tools/expmkr/internal/xpm"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/config"
+	"github.com/psrpinto/roger/internal/tools/expmkr/internal/xpm"
 )
 
 func TestCreate(t *testing.T) {

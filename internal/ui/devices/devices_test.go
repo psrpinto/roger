@@ -11,9 +11,9 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/psrpinto/roger-companion/internal/discovery"
-	"github.com/psrpinto/roger-companion/internal/mpc"
-	"github.com/psrpinto/roger-companion/internal/permission"
+	"github.com/psrpinto/roger/internal/discovery"
+	"github.com/psrpinto/roger/internal/mpc"
+	"github.com/psrpinto/roger/internal/permission"
 )
 
 var (

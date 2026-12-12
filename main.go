@@ -8,9 +8,9 @@ import (
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/lang"
 
-	"github.com/psrpinto/roger-companion/internal/ui"
-	"github.com/psrpinto/roger-companion/internal/ui/settings"
-	apptheme "github.com/psrpinto/roger-companion/internal/ui/theme"
+	"github.com/psrpinto/roger/internal/ui"
+	"github.com/psrpinto/roger/internal/ui/settings"
+	apptheme "github.com/psrpinto/roger/internal/ui/theme"
 )
 
 //go:embed translations/*.json
