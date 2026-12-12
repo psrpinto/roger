@@ -56,7 +56,7 @@ func TestStatusDoesNotCheckUnaskedFolders(t *testing.T) {
 		t.Fatalf("%d folders shown, want %d", len(s.folders), len(permission.Folders))
 	}
 	for i, state := range s.folders {
-		if got, want := state.Text, lang.L("Not asked yet"); got != want {
+		if got, want := state.Text, lang.L("Unknown"); got != want {
 			t.Errorf("%s: status = %q, want %q", permission.Folders[i], got, want)
 		}
 	}

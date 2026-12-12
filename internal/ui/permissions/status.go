@@ -49,7 +49,7 @@ func NewStatus(ctx context.Context, a fyne.App, setUp func()) *Status {
 		box.Add(gap)
 		box.Add(heading(lang.L("Files and folders")))
 		box.Add(rows)
-		box.Add(paragraph(lang.L("macOS asks the first time the app opens each of these. To change your answer, turn it on or off in System Settings, then reopen the app when macOS asks.")))
+		box.Add(paragraph(lang.L("macOS asks the first time the app opens each of these. The app learns your answer only when it opens one, so it says Unknown until then, even if you answered before. To change your answer, turn it on or off in System Settings, then reopen the app when macOS asks.")))
 		box.Add(container.NewHBox(widget.NewButton(lang.L("Open System Settings"), func() { OpenFolderSettings(a) })))
 	}
 	return s
@@ -144,6 +144,6 @@ func showFolder(state *widget.Label, answer string) {
 	case folderDenied:
 		state.SetText(lang.L("Not allowed"))
 	default:
-		state.SetText(lang.L("Not asked yet"))
+		state.SetText(lang.L("Unknown"))
 	}
 }
