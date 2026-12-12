@@ -287,6 +287,6 @@
     "The browser didn't open: {{.Error}}": "The browser didn't open: {{.Error}}",
     "Send Feedback…": "Send Feedback…",
     "Found a bug, or have an idea?": "Found a bug, or have an idea?",
-    "You can still send feedback from": "You can still send feedback from",
+    "You can send feedback any time from": "You can send feedback any time from",
     "Settings › Feedback": "Settings › Feedback"
 }

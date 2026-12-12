@@ -92,7 +92,8 @@ const footerDismissedKey = "feedback.footerDismissed"
 // Footer returns a quiet line inviting feedback, outlined as one piece and
 // padded, for the bottom of the home view. Its button calls show, which
 // opens Settings › Feedback, and its × hides it for good, saying in a dialog
-// over w that feedback is still in Settings, with a link that calls show.
+// over w that feedback can be sent any time from Settings, with a link that
+// calls show.
 // Once it's hidden, relayout is called to lay out what holds it again.
 func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObject {
 	text := widget.NewLabel(lang.L("Found a bug, or have an idea?"))
@@ -128,8 +129,8 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 	return footer
 }
 
-// showDismissed says, in a dialog over w, that feedback can still be sent
-// from Settings, with a link to it that closes the dialog and calls show.
+// showDismissed says, in a dialog over w, that feedback can be sent any
+// time from Settings, with a link to it that closes the dialog and calls show.
 func showDismissed(w fyne.Window, show func()) {
 	var d *dialogs.Closable
 	link := &widget.HyperlinkSegment{Text: lang.L("Settings › Feedback"), OnTapped: func() {
@@ -137,7 +138,7 @@ func showDismissed(w fyne.Window, show func()) {
 		show()
 	}}
 	text := widget.NewRichText(
-		&widget.TextSegment{Text: lang.L("You can still send feedback from"), Style: widget.RichTextStyleInline},
+		&widget.TextSegment{Text: lang.L("You can send feedback any time from"), Style: widget.RichTextStyleInline},
 		&widget.TextSegment{Text: " ", Style: widget.RichTextStyleInline},
 		link,
 		&widget.TextSegment{Text: ".", Style: widget.RichTextStyleInline},

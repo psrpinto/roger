@@ -92,7 +92,7 @@ func findButton(t *testing.T, o fyne.CanvasObject, label string) *widget.Button 
 }
 
 // The × under the menu hides the line for good, and says in a dialog that
-// feedback is still in Settings, linked to it.
+// feedback can be sent any time from Settings, linked to it.
 func TestFooterDismissed(t *testing.T) {
 	a := test.NewTempApp(t)
 	w := test.NewWindow(widget.NewLabel(""))
@@ -120,7 +120,7 @@ func TestFooterDismissed(t *testing.T) {
 	}
 	c := w.Canvas()
 	if c.Overlays().Top() == nil {
-		t.Fatal("nothing says where feedback can still be sent from")
+		t.Fatal("nothing says where feedback can be sent from")
 	}
 	var link *widget.HyperlinkSegment
 	for _, o := range test.LaidOutObjects(c.Overlays().Top()) {
