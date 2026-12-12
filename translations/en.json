@@ -266,5 +266,17 @@
     "Pads": "Pads",
     "Choose…": "Choose…",
     "None yet. Set one up in the Expansion maker, or choose a folder.": "None yet. Set one up in the Expansion maker, or choose a folder.",
-    "This folder isn't a workspace yet. Open the Expansion maker to finish setting it up.": "This folder isn't a workspace yet. Open the Expansion maker to finish setting it up."
+    "Not set up yet. Open the Expansion maker to finish.": "Not set up yet. Open the Expansion maker to finish.",
+    "Reset workspace…": "Reset workspace…",
+    "Restore config.yaml, kit.xpm and expansion.xml": "Restore config.yaml, kit.xpm and expansion.xml",
+    "Empty the Output folder": "Empty the Output folder",
+    "Remove the example packs": "Remove the example packs",
+    "Forget the workspace": "Forget the workspace",
+    "Restoring puts back the files the workspace started with, so changes made to them are lost. Forgetting leaves the folder as it is, and the Expansion maker asks for a workspace again. Your packs in Kits are never touched.": "Restoring puts back the files the workspace started with, so changes made to them are lost. Forgetting leaves the folder as it is, and the Expansion maker asks for a workspace again. Your packs in Kits are never touched.",
+    "Reset": "Reset",
+    "Reset workspace": "Reset workspace",
+    "Resetting the workspace": "Resetting the workspace",
+    "Couldn't reset the workspace: {{.Error}}": "Couldn't reset the workspace: {{.Error}}",
+    "Reset and forgot the workspace.": "Reset and forgot the workspace.",
+    "Reset the workspace.": "Reset the workspace."
 }

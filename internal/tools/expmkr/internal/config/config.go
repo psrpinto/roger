@@ -144,6 +144,12 @@ func writeDefaultConfig(path string, c *Config) error {
 // File is the name of a workspace's config file.
 const File = "config.yaml"
 
+// WriteDefault writes the default config to baseDir/config.yaml, replacing
+// what's there.
+func WriteDefault(baseDir string) error {
+	return writeDefaultConfig(filepath.Join(baseDir, File), defaultConfig())
+}
+
 // LoadOrCreate loads config from baseDir/config.yaml, creating it with defaults if absent.
 func LoadOrCreate(baseDir string) (*Config, error) {
 	configPath := filepath.Join(baseDir, File)

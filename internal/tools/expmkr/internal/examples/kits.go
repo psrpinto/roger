@@ -7,6 +7,10 @@ import (
 	"path/filepath"
 )
 
+// Packs are the names of the example packs, as CreateExampleDirs makes
+// them: a flat pack and a grouped one.
+var Packs = []string{"ExamplePack", "ExampleGroupedPack"}
+
 var exampleFileNames = []string{
 	"Kick.wav", "Snare.wav", "Closed Hat.wav", "Open Hat.wav",
 	"Clap.wav", "Rim.wav", "Tom Lo.wav", "Tom Mid.wav",
@@ -30,7 +34,7 @@ func createExampleKit(kitDir string) error {
 // files and a cover image: a flat pack and a grouped one.
 func CreateExampleDirs(inputDir string) error {
 	// Single group example: Kits/ExamplePack/Kit 1, Kit 2
-	singleCat := filepath.Join(inputDir, "ExamplePack")
+	singleCat := filepath.Join(inputDir, Packs[0])
 	for _, kit := range []string{"Kit 1", "Kit 2"} {
 		if err := createExampleKit(filepath.Join(singleCat, kit)); err != nil {
 			return fmt.Errorf("creating example directory: %w", err)
@@ -41,7 +45,7 @@ func CreateExampleDirs(inputDir string) error {
 	}
 
 	// Multi-group example: Kits/ExampleGroupedPack/Group A/Kit 1, Kit 2, Group B/Kit 1, Kit 2
-	multiCat := filepath.Join(inputDir, "ExampleGroupedPack")
+	multiCat := filepath.Join(inputDir, Packs[1])
 	for _, cat := range []string{"Group A", "Group B"} {
 		for _, kit := range []string{"Kit 1", "Kit 2"} {
 			if err := createExampleKit(filepath.Join(multiCat, cat, kit)); err != nil {

@@ -198,11 +198,15 @@ func (p *panel) showPreview(scan workspace.Scan) {
 
 // setMaking disables the make button while making is set.
 func (p *panel) setMaking(making bool) {
+	changed := p.making != making
 	p.making = making
 	if making {
 		p.make.Disable()
 	} else {
 		p.make.Enable()
+	}
+	if changed {
+		p.v.changed()
 	}
 }
 

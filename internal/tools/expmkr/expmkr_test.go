@@ -434,3 +434,48 @@ func TestSettingsShowsWorkspace(t *testing.T) {
 		t.Errorf("Settings says %q, note shown %v; want %s and the note", s.path.Text, s.note.Visible(), notes)
 	}
 }
+
+func TestResetFromSettings(t *testing.T) {
+	h, v, ws := examples(t)
+	s := h.m.settings
+	if s.reset.Disabled() {
+		t.Fatal("Reset workspace… is disabled with a workspace open")
+	}
+	// A config of the user's, with one drum type.
+	custom := "drum_types:\n  - name: Kick\n    tokens: [kick]\npad_layout:\n" + strings.Repeat("  - [Kick]\n", 16)
+	if err := os.WriteFile(filepath.Join(ws.Dir, config.File), []byte(custom), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	v.resolve(ws.Dir, true)
+	h.listed(ws.Kits)
+	if n := len(v.ws.Config.DrumTypes); n != 1 {
+		t.Fatalf("the user's config has %d drum types, want 1", n)
+	}
+
+	// Restoring the defaults opens the workspace again, with them.
+	s.resetWorkspace(ws.Dir, workspace.Parts{Templates: true, Examples: true}, false)
+	h.until(func() bool { return v.ws != nil && len(v.ws.Config.DrumTypes) > 1 })
+	h.settle()
+	if packs, _ := v.ws.Packs(); len(packs) != 0 {
+		t.Errorf("packs left after removing the examples: %v", packs)
+	}
+	if s.reset.Disabled() {
+		t.Error("Reset workspace… stays disabled after the reset")
+	}
+
+	// Forgetting it shows the intro, and Settings says there's none.
+	s.resetWorkspace(ws.Dir, workspace.Parts{}, true)
+	h.settle()
+	if !hasText(v.body, "Set up a workspace") {
+		t.Error("the workspace was forgotten, but the intro doesn't show")
+	}
+	if fyne.CurrentApp().Preferences().String(workspaceKey) != "" {
+		t.Error("the workspace is still remembered")
+	}
+	if !s.reset.Disabled() || !strings.HasPrefix(s.path.Text, "None yet") {
+		t.Errorf("with the workspace forgotten, Settings says %q, reset enabled %v", s.path.Text, !s.reset.Disabled())
+	}
+	if _, err := os.Stat(filepath.Join(ws.Dir, config.File)); err != nil {
+		t.Errorf("forgetting the workspace changed its folder: %v", err)
+	}
+}

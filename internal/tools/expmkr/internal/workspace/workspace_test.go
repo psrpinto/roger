@@ -198,3 +198,86 @@ func TestGenerateReplacesThePacksOutput(t *testing.T) {
 		}
 	}
 }
+
+// resetWorkspace returns a workspace with the examples, a pack of the
+// user's, something made in Output, and changed templates.
+func resetWorkspace(t *testing.T) (*Workspace, string) {
+	t.Helper()
+	w, err := Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.CreateExamples(); err != nil {
+		t.Fatal(err)
+	}
+	mine := filepath.Join(w.Kits, "Mine", "Kit 1", "Kick.wav")
+	if err := os.MkdirAll(filepath.Dir(mine), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{mine, filepath.Join(w.Output, "Mine", "Mine-1.xpm")} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{config.File, xpm.ProgramFile, xpm.ExpansionFile} {
+		if err := os.WriteFile(filepath.Join(w.Dir, name), []byte("changed"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return w, mine
+}
+
+func TestReset(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		parts Parts
+	}{
+		{"templates", Parts{Templates: true}},
+		{"output", Parts{Output: true}},
+		{"examples", Parts{Examples: true}},
+		{"all", Parts{Templates: true, Output: true, Examples: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, mine := resetWorkspace(t)
+			if err := Reset(w.Dir, tc.parts); err != nil {
+				t.Fatal(err)
+			}
+			if data, err := os.ReadFile(mine); err != nil || string(data) != "x" {
+				t.Errorf("the user's sample changed: %q, %v", data, err)
+			}
+			for name, want := range map[string][]byte{xpm.ProgramFile: xpm.DefaultProgram, xpm.ExpansionFile: xpm.DefaultExpansion} {
+				data, _ := os.ReadFile(filepath.Join(w.Dir, name))
+				if restored := string(data) == string(want); restored != tc.parts.Templates {
+					t.Errorf("%s restored: %v, want %v", name, restored, tc.parts.Templates)
+				}
+			}
+			cfg, err := config.LoadOrCreate(w.Dir)
+			if (err == nil) != tc.parts.Templates {
+				t.Errorf("config.yaml loads: %v, want %v", err, tc.parts.Templates)
+			} else if err == nil && len(cfg.DrumTypes) == 0 {
+				t.Error("the restored config has no drum types")
+			}
+			entries, err := os.ReadDir(w.Output)
+			if err != nil {
+				t.Fatalf("Output is gone: %v", err)
+			}
+			if emptied := len(entries) == 0; emptied != tc.parts.Output {
+				t.Errorf("Output emptied: %v, want %v", emptied, tc.parts.Output)
+			}
+			packs, err := w.Packs()
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 3
+			if tc.parts.Examples {
+				want = 1
+			}
+			if len(packs) != want {
+				t.Errorf("packs left: %v, want %d", packs, want)
+			}
+		})
+	}
+}
