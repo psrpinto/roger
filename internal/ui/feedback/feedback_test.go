@@ -115,12 +115,12 @@ func TestShowOpens(t *testing.T) {
 	c := w.Canvas()
 	var idea *dialogs.Button
 	for _, o := range test.LaidOutObjects(c.Overlays().Top()) {
-		if b, ok := o.(*dialogs.Button); ok && b.Text == lang.L("Suggest an idea") {
+		if b, ok := o.(*dialogs.Button); ok && b.Text == lang.L("Propose a feature") {
 			idea = b
 		}
 	}
 	if idea == nil {
-		t.Fatal("no Suggest an idea button")
+		t.Fatal("no Propose a feature button")
 	}
 	test.Tap(idea)
 	if len(a.opened) != 1 || a.opened[0].Query().Get("category") != string(Idea) {
