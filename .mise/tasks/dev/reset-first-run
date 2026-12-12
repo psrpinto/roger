@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Forget the app's permission answers and the Expansion maker's workspace, and reset macOS's permissions, so the app explains and asks for each again (macOS)"
+#MISE description="Forget the app's permission answers, the Expansion maker's workspace and the dismissed feedback line, and reset macOS's permissions, so the app explains, asks and offers each again, as on its first run (macOS)"
 #MISE skip_if="{{ os() != 'macos' }}"
 set -euo pipefail
 
@@ -12,13 +12,14 @@ fi
 
 # Fyne's config root on macOS (fyne.io/fyne/v2/internal/app/config_darwin.go).
 # The Expansion maker's workspace goes too: opening the tool reopens it, so
-# one on the Desktop would make macOS ask at once, before the intro.
+# one on the Desktop would make macOS ask at once, before the intro. So does
+# the feedback line under the menu, if it was dismissed.
 prefs="$HOME/Library/Preferences/fyne/$APP_ID/preferences.json"
 if [[ -f "$prefs" ]]; then
   tmp=$(mktemp)
-  jq 'with_entries(select(.key == "permissions.localNetwork.requested" or .key == "expmkr.workspace" or (.key | startswith("permissions.folders.")) | not))' "$prefs" >"$tmp"
+  jq 'with_entries(select(.key == "permissions.localNetwork.requested" or .key == "expmkr.workspace" or .key == "feedback.footerDismissed" or (.key | startswith("permissions.folders.")) | not))' "$prefs" >"$tmp"
   mv "$tmp" "$prefs"
-  echo "Reset the permission answers and the Expansion maker's workspace in $prefs."
+  echo "Reset the permission answers, the Expansion maker's workspace and the feedback line in $prefs."
 else
   echo "No preferences at $prefs; nothing to reset there."
 fi
