@@ -154,6 +154,8 @@ Drives are mounted by `edisksd` (controlled with `edisksctl`; both generations).
 - **Ownership:** every file and folder shows as root's, mode 755.
 - **Speed:** walking a large drive (`find` over 1 TB) takes minutes.
 
+exFAT and FAT, used by most drives and by Gen 2's `/storage` ([§3.3.2](#332-gen-2)), ignore the case of names and refuse `" * / : < > ? \ |` in them. Over SFTP, both make some operations fail ([§4.8](04-access.md#48-sftp)).
+
 How unlabelled drives are named, how SD cards and other filesystems mount, and whether Gen 2 behaves the same are unknown ([Annex C](annex-c-open-questions.md)).
 
 ## 3.10 Ownership and permissions

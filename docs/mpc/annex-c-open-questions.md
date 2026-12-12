@@ -12,5 +12,6 @@
 | Remote screen | Where its password is set; its wire protocol on TCP 41401 | [§6.4](06-application.md#64-remote-screen) |
 | Plugins | Where Plugin SDK plugins are installed, and in what format | [§6.3](06-application.md#63-plugins-and-content) |
 | Firmware | Whether 3.10.1 verifies update images against `akai-1.pub`; what the Gen 2 image signature covers; whether Gen 2's boot loader enforces the FIT signatures; what `trusted-verity-digests` covers | [§7.6](07-firmware.md#76-integrity-and-signing) |
+| Access | Whether SFTP renames and refused names on exFAT behave as OpenSSH's source says | [§4.8](04-access.md#48-sftp) |
 | Access | Whether the host key changes with each firmware release; what the `cert-authority` entry in `/root/.ssh/authorized_keys` is for | [§4.7](04-access.md#47-host-key), [§4.3](04-access.md#43-base-server-configuration) |
 | Gen 2 | Everything *(observed)* on Gen 1, checked on a Gen 2 device: processes, ports, the mDNS record, drive mounts | [§2](02-system.md), [§5](05-network.md) |

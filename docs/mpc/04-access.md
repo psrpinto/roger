@@ -132,3 +132,9 @@ Both files are on `/data`, so the change survives reboots and updates, on both g
 ## 4.8 SFTP
 
 The SFTP subsystem (`/usr/libexec/sftp-server`) runs inside the SSH login, so it needs nothing beyond the Developer Panel. It operates as root, with access to the whole filesystem. `scp` is available too. `rsync` is not ([Annex A](annex-a-userland.md)).
+
+**Renames and errors on exFAT and FAT** (from OpenSSH 9.6p1's `sftp-server.c`; **unverified** on a device):
+
+- **A rename never replaces.** The server renames by making a hard link to the new name, then removing the old one, so a new name that's taken fails.
+- **Without hard links,** as on exFAT and FAT ([§3.9](03-storage.md#39-removable-drives)), it falls back to `rename()`, but only after checking that nothing has the new name. These filesystems ignore case, so renaming `kick` to `Kick` fails: `Kick` finds `kick` itself. Renaming through a temporary name works.
+- **Errors are coarse.** A name the filesystem refuses (`EINVAL`) is reported as `SSH_FX_BAD_MESSAGE`. Most other errors, a full or read-only filesystem included, are reported as `SSH_FX_FAILURE`, with no reason.
