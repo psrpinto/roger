@@ -285,5 +285,7 @@
     "Ask a question": "Ask a question",
     "Send feedback": "Send feedback",
     "Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a problem, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you.": "Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a problem, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you.",
-    "The browser didn't open: {{.Error}}": "The browser didn't open: {{.Error}}"
+    "The browser didn't open: {{.Error}}": "The browser didn't open: {{.Error}}",
+    "Send Feedback…": "Send Feedback…",
+    "Found a problem, or have an idea?": "Found a problem, or have an idea?"
 }

@@ -76,6 +76,9 @@ type Window struct {
 	// help. Each is enabled only while its tool shows.
 	helpButton *widget.Button
 	helpItems  []*fyne.MenuItem
+	// feedbackButton opens the feedback dialog. It isn't in a tool's colour:
+	// feedback is about the whole app.
+	feedbackButton *widget.Button
 	// settingsButton opens Settings, in the open tool's colour while one is
 	// open, since Settings then opens on the tool's section.
 	settingsButton *widget.Button
@@ -124,11 +127,13 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 	// The button centres its icon in the bar, but the heading's glyphs sit
 	// below the middle of their line, so the arrow is moved down to them.
 	lowered := layout.NewCustomPaddedLayout(theme.Padding(), 0, 0, 0)
+	w.feedbackButton = widget.NewButtonWithIcon("", feedback.Icon(), w.showFeedback)
+	w.feedbackButton.Importance = widget.LowImportance
 	w.helpButton = widget.NewButtonWithIcon("", theme.QuestionIcon(), func() { w.showHelp(w.openTool) })
 	w.helpButton.Importance = widget.LowImportance
 	w.title = container.NewHBox(container.New(lowered, w.backButton), w.titleName)
 	// The help button shows by Settings while a tool with help is open.
-	w.bar = container.NewBorder(nil, nil, container.NewStack(w.wordmark, w.title), container.NewHBox(w.devicesButton, w.activity.Button(), w.helpButton, settingsCorner))
+	w.bar = container.NewBorder(nil, nil, container.NewStack(w.wordmark, w.title), container.NewHBox(w.devicesButton, w.activity.Button(), w.feedbackButton, w.helpButton, settingsCorner))
 	top := container.NewVBox(w.bar, widget.NewSeparator())
 
 	w.devices = devices.New(ctx, a, w.setDevice, w.ShowDevices, func(client *mpc.Client) {
@@ -157,7 +162,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 			w.setOffline(shown)
 		}
 	})
-	w.home = home.New(w.tools, note, w.devices.Guide(), w.showTool)
+	w.home = home.New(w.tools, note, feedback.Footer(w.showFeedback), w.devices.Guide(), w.showTool)
 	// Files dropped on the window go to the tool open, if it takes them.
 	w.SetOnDropped(func(_ fyne.Position, uris []fyne.URI) { w.home.Dropped(uris) })
 	var permissionsView fyne.CanvasObject
@@ -200,9 +205,9 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		w.toolItems = append(w.toolItems, item)
 	}
 	viewItems = append(viewItems, fyne.NewMenuItemSeparator(), w.backItem)
-	// The Help menu opens the help of the tool shown. Fyne makes a menu
-	// labelled exactly "Help" the macOS Help menu, so the label isn't
-	// translated.
+	// The Help menu opens the help of the tool shown, and the feedback
+	// dialog. Fyne makes a menu labelled exactly "Help" the macOS Help menu,
+	// so the label isn't translated.
 	var helpItems []*fyne.MenuItem
 	for i, tool := range w.tools {
 		if tool.Help == nil {
@@ -214,6 +219,10 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		w.helpItems = append(w.helpItems, item)
 		helpItems = append(helpItems, item)
 	}
+	if len(helpItems) > 0 {
+		helpItems = append(helpItems, fyne.NewMenuItemSeparator())
+	}
+	helpItems = append(helpItems, fyne.NewMenuItem(lang.L("Send Feedback…"), w.showFeedback))
 	// Keys only reach the canvas while no widget has focus. The activity's
 	// list, then a dialog, take them first: Esc closes the list, or
 	// dismisses the dialog, as its Cancel button would.
@@ -225,14 +234,11 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 			w.goBack()
 		}
 	})
-	menus := []*fyne.Menu{
+	w.SetMainMenu(fyne.NewMainMenu(
 		fyne.NewMenu(lang.L("File"), settingsItem),
 		fyne.NewMenu(lang.L("View"), viewItems...),
-	}
-	if len(helpItems) > 0 {
-		menus = append(menus, fyne.NewMenu("Help", helpItems...))
-	}
-	w.SetMainMenu(fyne.NewMainMenu(menus...))
+		fyne.NewMenu("Help", helpItems...),
+	))
 	w.setOffline(note.Visible())
 	w.ShowHome()
 	w.SetMaster()
@@ -396,6 +402,11 @@ func (w *Window) showHelp(i int) {
 	if i >= 0 && i == w.openTool {
 		help.Show(w.Window, w.tools[i].Name, w.tools[i].Help)
 	}
+}
+
+// showFeedback shows the feedback dialog.
+func (w *Window) showFeedback() {
+	w.feedback.Show(w.Window)
 }
 
 // goBack leaves the view shown, unless it's the home view.

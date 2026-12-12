@@ -80,10 +80,10 @@ type Home struct {
 }
 
 // New returns the home view. note says under the menu why the app isn't
-// connected, while it isn't, and toolGuide, an overlay stacked over an open
-// tool that needs the MPC, how to get connected. onOpen opens tool i: it
-// shows Open(i).
-func New(tools []Tool, note, toolGuide fyne.CanvasObject, onOpen func(i int)) *Home {
+// connected, while it isn't, footer is at the bottom of the view, and
+// toolGuide, an overlay stacked over an open tool that needs the MPC, says
+// how to get connected. onOpen opens tool i: it shows Open(i).
+func New(tools []Tool, note, footer, toolGuide fyne.CanvasObject, onOpen func(i int)) *Home {
 	h := &Home{tools: tools, tool: container.NewStack(), open: -1, views: make([]fyne.CanvasObject, len(tools))}
 	grid := widget.NewGridWrap(
 		func() int { return len(tools) },
@@ -115,7 +115,7 @@ func New(tools []Tool, note, toolGuide fyne.CanvasObject, onOpen func(i int)) *H
 	gap := canvas.NewRectangle(color.Transparent)
 	gap.SetMinSize(fyne.NewSize(0, 2*theme.Padding()))
 	h.centre = container.NewCenter(container.NewVBox(tiles, gap, note))
-	h.menu = container.NewVScroll(container.NewPadded(h.centre))
+	h.menu = container.NewBorder(nil, container.NewPadded(footer), nil, nil, container.NewVScroll(container.NewPadded(h.centre)))
 	h.guide = toolGuide
 	return h
 }

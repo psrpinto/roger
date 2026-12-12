@@ -107,6 +107,16 @@ func (f *Feedback) Show(w fyne.Window) {
 	w.Canvas().Focus(closeButton)
 }
 
+// Footer returns a quiet line inviting feedback, with a button that calls
+// show, for the bottom of the home view.
+func Footer(show func()) fyne.CanvasObject {
+	text := widget.NewLabel(lang.L("Found a problem, or have an idea?"))
+	text.Importance = widget.LowImportance
+	button := widget.NewButtonWithIcon(lang.L("Send feedback"), Icon(), show)
+	button.Importance = widget.LowImportance
+	return container.NewCenter(container.NewHBox(text, button))
+}
+
 // explanation says where feedback goes, and what makes a good report.
 func explanation() *widget.Label {
 	text := widget.NewLabel(lang.L("Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a problem, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you."))

@@ -38,7 +38,7 @@ func TestOpen(t *testing.T) {
 		return v
 	}}}
 	toolGuide := widget.NewLabel("guide")
-	h := New(tools, widget.NewLabel(""), toolGuide, func(int) {})
+	h := New(tools, widget.NewLabel(""), widget.NewLabel(""), toolGuide, func(int) {})
 
 	// Without a login, only the guide shows, and nothing is made.
 	view := h.Open(0).(*fyne.Container)
@@ -89,7 +89,7 @@ func TestOpenOffline(t *testing.T) {
 		return v
 	}}}
 	toolGuide := widget.NewLabel("guide")
-	h := New(tools, widget.NewLabel(""), toolGuide, func(int) {})
+	h := New(tools, widget.NewLabel(""), widget.NewLabel(""), toolGuide, func(int) {})
 
 	// Without a login, the view is made and shows without the guide.
 	view := h.Open(0).(*fyne.Container)
@@ -122,7 +122,7 @@ func TestDropped(t *testing.T) {
 		view = &fakeView{Label: widget.NewLabel("view")}
 		return view
 	}}}
-	h := New(tools, widget.NewLabel(""), widget.NewLabel(""), func(int) {})
+	h := New(tools, widget.NewLabel(""), widget.NewLabel(""), widget.NewLabel(""), func(int) {})
 	uris := []fyne.URI{storage.NewFileURI("/tmp/Kick.wav")}
 
 	h.SetClient(&mpc.Client{})
@@ -145,7 +145,7 @@ func TestMenuOpens(t *testing.T) {
 	test.NewTempApp(t)
 	tools := []Tool{{Name: "Shell", Icon: theme.ComputerIcon()}, {Name: "Other", Icon: theme.ComputerIcon()}}
 	var opened []int
-	h := New(tools, widget.NewLabel(""), widget.NewLabel(""), func(i int) { opened = append(opened, i) })
+	h := New(tools, widget.NewLabel(""), widget.NewLabel(""), widget.NewLabel(""), func(i int) { opened = append(opened, i) })
 	w := test.NewWindow(h.Menu())
 	defer w.Close()
 	w.Resize(fyne.NewSize(800, 600))
@@ -167,12 +167,15 @@ func TestFaded(t *testing.T) {
 	tools := []Tool{{Name: "Shell", Icon: theme.ComputerIcon()}, {Name: "Maker", Icon: theme.ComputerIcon(), Offline: true}}
 	note := widget.NewLabel("note")
 	var opened []int
-	h := New(tools, note, widget.NewLabel(""), func(i int) { opened = append(opened, i) })
+	footer := widget.NewLabel("footer")
+	h := New(tools, note, footer, widget.NewLabel(""), func(i int) { opened = append(opened, i) })
 	w := test.NewWindow(h.Menu())
 	defer w.Close()
 	w.Resize(fyne.NewSize(800, 600))
-	if _, ok := h.Menu().(*container.Scroll); !ok {
-		t.Fatalf("the menu is a %T, want the grid's scroll with nothing over it", h.Menu())
+	// The grid's scroll, with the footer under it and nothing over it.
+	menu := h.Menu().(*fyne.Container).Objects
+	if _, ok := menu[0].(*container.Scroll); !ok || len(menu) != 2 || !contains(menu[1], footer) {
+		t.Fatalf("the menu is %v, want the grid's scroll and the footer", menu)
 	}
 	if !contains(h.centre, note) {
 		t.Fatal("the note isn't under the grid")

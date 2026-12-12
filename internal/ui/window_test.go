@@ -4,9 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/theme"
+	"fyne.io/fyne/v2/widget"
 
+	"github.com/psrpinto/roger/internal/ui/dialogs"
 	"github.com/psrpinto/roger/internal/ui/settings"
 )
 
@@ -98,6 +102,55 @@ func TestHelpWhileToolShows(t *testing.T) {
 	if w.Canvas().Overlays().Top() == nil {
 		t.Error("no help shown")
 	}
+}
+
+// The feedback dialog opens from the top bar, the Help menu and the home
+// view's footer, wherever the window is.
+func TestFeedback(t *testing.T) {
+	w := newTestWindow(t)
+	assertOpens := func(how string, open func()) {
+		t.Helper()
+		open()
+		if !dialogs.DismissTop() {
+			t.Errorf("%s: no feedback shown", how)
+		}
+	}
+	var item *fyne.MenuItem
+	for _, m := range w.MainMenu().Items {
+		if m.Label == "Help" {
+			for _, i := range m.Items {
+				if i.Label == lang.L("Send Feedback…") {
+					item = i
+				}
+			}
+		}
+	}
+	if item == nil {
+		t.Fatal("no Send Feedback… in the Help menu")
+	}
+	for _, view := range []struct {
+		name string
+		show func()
+	}{{"home", w.ShowHome}, {"a tool", func() { w.showTool(0) }}, {"Settings", w.ShowSettings}} {
+		view.show()
+		if item.Disabled {
+			t.Errorf("%s: Send Feedback… disabled", view.name)
+		}
+		assertOpens(view.name+", top bar", func() { test.Tap(w.feedbackButton) })
+		assertOpens(view.name+", Help menu", item.Action)
+	}
+
+	w.ShowHome()
+	var footer *widget.Button
+	for _, o := range test.LaidOutObjects(w.home.Menu()) {
+		if b, ok := o.(*widget.Button); ok && b.Text == lang.L("Send feedback") {
+			footer = b
+		}
+	}
+	if footer == nil {
+		t.Fatal("no Send feedback under the menu")
+	}
+	assertOpens("footer", func() { test.Tap(footer) })
 }
 
 // Until the app has local network access, only Devices shows the gate's
