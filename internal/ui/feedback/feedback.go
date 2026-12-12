@@ -36,7 +36,7 @@ func Icon() fyne.Resource {
 type Category string
 
 const (
-	Problem  Category = "problems"
+	Bug      Category = "bug-reports"
 	Idea     Category = "ideas"
 	Question Category = "q-a"
 )
@@ -69,7 +69,7 @@ var choices = []struct {
 	label    string
 	category Category
 }{
-	{"Report a problem", Problem},
+	{"Report a bug", Bug},
 	{"Suggest an idea", Idea},
 	{"Ask a question", Question},
 }
@@ -111,7 +111,7 @@ func (f *Feedback) Show(w fyne.Window) {
 // Footer returns a quiet line inviting feedback, with a button that calls
 // show, for the bottom of the home view.
 func Footer(show func()) fyne.CanvasObject {
-	text := widget.NewLabel(lang.L("Found a problem, or have an idea?"))
+	text := widget.NewLabel(lang.L("Found a bug, or have an idea?"))
 	text.Importance = widget.LowImportance
 	button := widget.NewButtonWithIcon(lang.L("Send feedback"), Icon(), show)
 	button.Importance = widget.LowImportance
@@ -143,7 +143,7 @@ func appTheme() fyne.Theme {
 
 // explanation says where feedback goes, and what makes a good report.
 func explanation() *widget.Label {
-	text := widget.NewLabel(lang.L("Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a problem, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you."))
+	text := widget.NewLabel(lang.L("Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a bug, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you."))
 	text.Wrapping = fyne.TextWrapWord
 	return text
 }
@@ -200,7 +200,7 @@ func system(goos, goarch string) string {
 // The discussions are written in English, whatever language the app shows,
 // so their text isn't translated.
 var prompts = map[Category][]string{
-	Problem:  {"What happened?", "What did you expect?", "Steps to reproduce"},
+	Bug:      {"What happened?", "What did you expect?", "Steps to reproduce"},
 	Idea:     {"Your idea"},
 	Question: {"Your question"},
 }

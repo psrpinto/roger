@@ -15,7 +15,7 @@ import (
 
 func TestNewURL(t *testing.T) {
 	info := Info{Version: "0.1.0", System: "macOS (arm64)", Model: "MPC X SE"}
-	for _, c := range []Category{Problem, Idea, Question} {
+	for _, c := range []Category{Bug, Idea, Question} {
 		u := newURL("owner/repo", c, info)
 		if got, want := u.Scheme+"://"+u.Host+u.Path, "https://github.com/owner/repo/discussions/new"; got != want {
 			t.Errorf("%s: address %s, want %s", c, got, want)
@@ -38,7 +38,7 @@ func TestNewURL(t *testing.T) {
 
 	// A model that isn't known is left out.
 	info.Model = ""
-	if body := newURL("owner/repo", Problem, info).Query().Get("body"); strings.Contains(body, "MPC:") {
+	if body := newURL("owner/repo", Bug, info).Query().Get("body"); strings.Contains(body, "MPC:") {
 		t.Errorf("body %q names a model", body)
 	}
 }

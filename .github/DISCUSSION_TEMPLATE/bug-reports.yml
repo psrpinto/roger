@@ -2,7 +2,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a problem. The app's Send feedback fills in the details below for you.
+        Thanks for reporting a bug. The app's Send feedback fills in the details below for you.
   - type: textarea
     id: what-happened
     attributes:
