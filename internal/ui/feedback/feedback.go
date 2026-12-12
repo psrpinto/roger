@@ -14,6 +14,7 @@ import (
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/lang"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -99,7 +100,10 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 	send := widget.NewButtonWithIcon(lang.L("Send feedback"), Icon(), show)
 	send.Importance = widget.LowImportance
 	line := container.NewCenter()
-	footer := container.NewPadded(line)
+	// It sits clear of the window's bottom edge, as far from it as the help
+	// is from the window's edges.
+	pad := theme.Padding()
+	footer := container.New(layout.NewCustomPaddedLayout(pad, 3*theme.InnerPadding(), pad, pad), line)
 	dismiss := widget.NewButtonWithIcon("", theme.CancelIcon(), func() {
 		f.app.Preferences().SetBool(footerDismissedKey, true)
 		footer.Hide()
