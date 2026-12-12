@@ -1,0 +1,17 @@
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like the app to do, and why?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: The app's version (Settings › About), your system and your MPC's model.
+      placeholder: |
+        - Version:
+        - System:
+        - MPC:

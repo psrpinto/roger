@@ -1,0 +1,33 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. The app's Send feedback fills in the details below for you.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, and what the app did.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: The app's version (Settings › About), your system and your MPC's model.
+      placeholder: |
+        - Version:
+        - System:
+        - MPC:
