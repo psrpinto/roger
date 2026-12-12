@@ -20,7 +20,7 @@ var HelpPages = []help.Page{
 		"```\ndrum_types:\n  - name: Kick\n    tokens: [kick, kik, bass drum, bd]\n  - name: Snare\n    tokens: [snare, snr, sd]\n```\n\n" +
 		"**pad_layout** lists the 16 pads in order, with the types each one takes. A pad gets its first type if the kit has a sample of it, and otherwise the next. Use the names from drum_types:\n\n" +
 		"```\npad_layout:\n  - [Kick]          # pad 1\n  - [Snare, Clap]   # pad 2: a snare, or a clap if there's none\n```"},
-	{Title: "Making expansions", Text: "Select packs in Kits, or open a pack, to see its kits in the preview. Check which pad each sample went on, then click Make expansions. Each pack's expansion is made in a folder of its own in Output.\n\n" +
+	{Title: "Making expansions", Text: "Select packs in Kits, or open a pack, to see its kits in the preview. Check which pad each sample went on, then click Make expansions. Each pack's expansion is made in a folder of its own in Output. Making it again replaces that folder, so kits renamed or removed since leave nothing behind.\n\n" +
 		"To use the expansions, copy their folders from Output to the Expansions folder on your MPC, on its internal storage or a drive plugged into it.\n\n" +
 		"Each expansion has:\n\n" +
 		"- A drum program for each kit.\n" +

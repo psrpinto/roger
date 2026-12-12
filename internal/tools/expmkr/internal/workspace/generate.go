@@ -11,7 +11,8 @@ import (
 )
 
 // Generate makes an expansion in Output of each of packs, as Scan returned
-// them: a program and a preview of each kit, a Multikit program of each
+// them, in a folder of its own that it empties first, so kits renamed or
+// removed since leave nothing behind: a program and a preview of each kit, a Multikit program of each
 // group's kits, eight at most in each, the samples, the Expansion.xml and the
 // cover image. It calls onProgress, if not nil, after each kit, and returns
 // the number of kits and samples, and the size of what it made.
@@ -28,6 +29,10 @@ func (w *Workspace) Generate(packs []kit.Pack, onProgress func(done, total int))
 	for _, p := range packs {
 		packOutDir := filepath.Join(destDir, p.Name)
 		previewDir := filepath.Join(packOutDir, "[Previews]")
+		if err = os.RemoveAll(packOutDir); err != nil {
+			err = fmt.Errorf("clearing output directory: %w", err)
+			return
+		}
 		for _, dir := range []string{packOutDir, previewDir} {
 			if err = os.MkdirAll(dir, 0o755); err != nil {
 				err = fmt.Errorf("creating output directory: %w", err)

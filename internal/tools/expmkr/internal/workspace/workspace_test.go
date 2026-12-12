@@ -157,3 +157,44 @@ func TestScanAndGenerateExamples(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateReplacesThePacksOutput(t *testing.T) {
+	w, err := Create(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.CreateExamples(); err != nil {
+		t.Fatal(err)
+	}
+	dirs, err := w.Packs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := w.Generate(w.Scan(dirs, nil).Packs, nil); err != nil {
+		t.Fatal(err)
+	}
+	// Something left in each pack's folder, and a kit removed from one
+	// pack, which is then made again on its own.
+	for _, pack := range []string{"ExamplePack", "ExampleGroupedPack"} {
+		if err := os.WriteFile(filepath.Join(w.Output, pack, "stale.txt"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pack := filepath.Join(w.Kits, "ExamplePack")
+	if err := os.RemoveAll(filepath.Join(pack, "Kit 2")); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := w.Generate(w.Scan([]string{pack}, nil).Packs, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, gone := range []string{"ExamplePack/stale.txt", "ExamplePack/ExamplePack-2.xpm", "ExamplePack/[Previews]/ExamplePack-2.xpm.wav"} {
+		if _, err := os.Stat(filepath.Join(w.Output, gone)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s is still there after making the pack again (%v)", gone, err)
+		}
+	}
+	for _, kept := range []string{"ExamplePack/ExamplePack-1.xpm", "ExampleGroupedPack/stale.txt"} {
+		if _, err := os.Stat(filepath.Join(w.Output, kept)); err != nil {
+			t.Errorf("%s is gone: %v", kept, err)
+		}
+	}
+}
