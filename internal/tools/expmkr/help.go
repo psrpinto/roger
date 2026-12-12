@@ -5,7 +5,7 @@ import "github.com/psrpinto/roger/internal/ui/help"
 // HelpPages are the Expansion maker's help: what's in a workspace, how packs
 // are laid out, how samples go on pads and how expansions are made.
 var HelpPages = []help.Page{
-	{Title: "Workspace", Text: "Your workspace is a folder with:\n\n" +
+	{Title: "Workspace", Text: "Your workspace is a folder, shown in Settings › Expansion maker. There you can choose another one, or reset this one: restore config.yaml, kit.xpm and expansion.xml to their defaults, empty Output, remove the example packs, or forget it to set up another. Your own packs in Kits are never touched.\n\nThe workspace has:\n\n" +
 		"- **Kits**: your sample packs. Each folder in Kits is a pack, and becomes one expansion.\n" +
 		"- **Output**: the finished expansions.\n" +
 		"- **config.yaml**: the settings that decide which pad each sample goes on. See Pads.\n" +
@@ -15,7 +15,7 @@ var HelpPages = []help.Page{
 		"In a big pack, you can sort the kits into group folders. To give the expansion a cover, put an image (PNG, JPEG or BMP) in the pack's folder.\n\n" +
 		"```\nKits/\n  MyPack/\n    Cover.png\n    Kit 1/\n      Kick.wav\n      Snare.wav\n  MyGroupedPack/\n    Group A/\n      Kit 1/\n        Kick.wav\n```"},
 	{Title: "Pads", Text: "Each sample goes on a pad for its type (kick, snare, hi-hat and so on), which is read from its file name. Samples that don't fit any pad, or whose pads are taken, go on the pads still empty. Samples with lo or low in their name go first, and those with hi or high last, so toms go from low to high.\n\n" +
-		"The types and pads are set in the workspace's config.yaml.\n\n" +
+		"The types and pads are set in the workspace's config.yaml. To go back to the defaults, reset the workspace in Settings.\n\n" +
 		"**drum_types** lists the types, each with the words that identify it. A sample is of a type when its file name contains one of those words, in upper or lower case:\n\n" +
 		"```\ndrum_types:\n  - name: Kick\n    tokens: [kick, kik, bass drum, bd]\n  - name: Snare\n    tokens: [snare, snr, sd]\n```\n\n" +
 		"**pad_layout** lists the 16 pads in order, with the types each one takes. A pad gets its first type if the kit has a sample of it, and otherwise the next. Use the names from drum_types:\n\n" +
