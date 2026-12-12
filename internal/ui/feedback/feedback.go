@@ -12,9 +12,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/lang"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -64,68 +62,47 @@ func New(a fyne.App, model func() string) *Feedback {
 	return &Feedback{app: a, model: model}
 }
 
-// choices are the kinds of feedback, a button each, described next to it as
-// its category is on GitHub.
+// choices are the kinds of feedback, a button each.
 var choices = []struct {
-	label, description string
-	category           Category
+	label    string
+	category Category
 }{
-	{"Report a bug", "Report incorrect behaviour.", Bug},
-	{"Propose a feature", "Propose a feature or an improvement.", Idea},
-	{"Ask for help", "Ask for help with using the app.", Question},
+	{"Report a bug", Bug},
+	{"Propose a feature", Idea},
+	{"Ask for help", Question},
 }
 
-// View returns what feedback is, and under it a button for each kind, with
-// what it's for. Each call makes a new one, since Settings and the dialog may
-// show at once.
+// View returns what feedback is, and under it a button for each kind. Each
+// call makes a new one, since Settings and the dialog may show at once.
 func (f *Feedback) View() fyne.CanvasObject {
 	problem := problemLabel()
-	var buttons []fyne.CanvasObject
+	buttons := container.NewHBox()
 	for _, c := range choices {
-		buttons = append(buttons, widget.NewButton(lang.L(c.label), func() { f.openOrSay(c.category, problem) }))
+		buttons.Add(widget.NewButton(lang.L(c.label), func() { f.openOrSay(c.category, problem) }))
 	}
-	return container.NewVBox(explanation(), described(buttons), problem)
+	return container.NewVBox(explanation(), buttons, problem)
 }
 
-// Show shows what feedback is in a dialog over w, with a button for each
-// kind under it, as View does, and Close. A kind's button closes it once the browser opens.
-// Left and Right, or Up and Down, move between the buttons, Close last.
+// Show shows what feedback is in a dialog over w, as View does. A kind's
+// button closes it once the browser opens; the × at its top, a click outside
+// it and Esc close it too. The arrow keys move between the buttons.
 func (f *Feedback) Show(w fyne.Window) {
 	problem := problemLabel()
-	var d *dialog.CustomDialog
+	var d *dialogs.Closable
 	var buttons []*dialogs.Button
-	var objects []fyne.CanvasObject
 	for _, c := range choices {
 		b := dialogs.NewButton(lang.L(c.label), func() {
 			if f.openOrSay(c.category, problem) {
 				d.Hide()
 			} else {
-				dialogs.Fit(d)
+				d.Refresh()
 			}
 		})
 		buttons = append(buttons, b)
-		objects = append(objects, b)
 	}
-	// Spaced from Close as the app's other dialogs' content is (dialogs.New).
-	content := container.New(layout.NewCustomPaddedLayout(0, 2*theme.Padding(), 0, 0), container.NewVBox(explanation(), described(objects), problem))
-	d = dialog.NewCustomWithoutButtons(lang.L("Send feedback"), content, w)
-	closeButton := dialogs.NewButton(lang.L("Close"), d.Hide)
-	dialogs.SetButtons(d, closeButton)
-	dialogs.Link(append(buttons, closeButton)...)
-	dialogs.ShowFitted(d)
-	w.Canvas().Focus(closeButton)
-}
-
-// described stacks buttons, the choices' buttons in order, each as wide as
-// the widest, with each choice's description next to it.
-func described(buttons []fyne.CanvasObject) fyne.CanvasObject {
-	var cells []fyne.CanvasObject
-	for i, b := range buttons {
-		text := widget.NewLabel(lang.L(choices[i].description))
-		text.Wrapping = fyne.TextWrapWord
-		cells = append(cells, b, text)
-	}
-	return container.New(layout.NewFormLayout(), cells...)
+	d = dialogs.NewClosable(w, lang.L("Send feedback"), container.NewVBox(explanation(), dialogs.Row(buttons...), problem))
+	dialogs.Link(d, buttons...)
+	dialogs.Show(d)
 }
 
 // Footer returns a quiet line inviting feedback, with a button that calls

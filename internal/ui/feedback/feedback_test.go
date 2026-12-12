@@ -85,7 +85,8 @@ func TestButtons(t *testing.T) {
 	}
 }
 
-// The dialog opens with Close focused, and Esc dismisses it.
+// The dialog shows the kinds' buttons, which Right reaches, and Esc closes
+// it.
 func TestShow(t *testing.T) {
 	a := test.NewTempApp(t)
 	w := test.NewWindow(widget.NewLabel(""))
@@ -96,12 +97,15 @@ func TestShow(t *testing.T) {
 	if c.Overlays().Top() == nil {
 		t.Fatal("no dialog shown")
 	}
-	if b, ok := c.Focused().(*dialogs.Button); !ok || b.Text != lang.L("Close") {
-		t.Errorf("focused %v, want Close", c.Focused())
+	if !dialogs.TypedKey(c, &fyne.KeyEvent{Name: fyne.KeyRight}) {
+		t.Fatal("Right went nowhere")
+	}
+	if b, ok := c.Focused().(*dialogs.Button); !ok || b.Text != lang.L("Report a bug") {
+		t.Errorf("Right focused %v, want Report a bug", c.Focused())
 	}
 	c.Unfocus()
 	if !dialogs.TypedKey(c, &fyne.KeyEvent{Name: fyne.KeyEscape}) || c.Overlays().Top() != nil {
-		t.Error("Esc didn't dismiss the dialog")
+		t.Error("Esc didn't close the dialog")
 	}
 }
 

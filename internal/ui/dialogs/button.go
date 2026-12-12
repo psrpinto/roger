@@ -60,15 +60,27 @@ func SetButtons(d *dialog.CustomDialog, buttons ...*Button) {
 	d.SetButtons(objects)
 }
 
-// Link makes the arrow keys move the focus between buttons, in order, as
-// SetButtons does for a dialog's own: for buttons in a dialog's content, with
-// its own buttons if they're to be reached too. A button linked again leaves
-// the buttons it was linked to.
-func Link(buttons ...*Button) {
+// Row lays buttons out side by side for a dialog's content, with room for
+// the focus ring around each, as SetButtons leaves between a dialog's own.
+func Row(buttons ...*Button) fyne.CanvasObject {
+	margin := float32(ringGap + ringWidth)
+	row := container.NewHBox()
+	for _, b := range buttons {
+		row.Add(container.New(layout.NewCustomPaddedLayout(margin, margin, margin, margin), b))
+	}
+	return row
+}
+
+// Link makes the arrow keys move the focus between buttons in d's content,
+// in order, as SetButtons does for a dialog's own buttons, and gives the
+// first or the last of them the focus when Right or Left is pressed while
+// nothing in d has it.
+func Link(d dialog.Dialog, buttons ...*Button) {
 	row := slices.Clone(buttons)
 	for _, b := range row {
 		b.row = &row
 	}
+	rows[d] = row
 }
 
 func (b *Button) TypedKey(e *fyne.KeyEvent) {

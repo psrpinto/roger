@@ -77,7 +77,7 @@ func TestLink(t *testing.T) {
 	d := dialog.NewCustomWithoutButtons("Choose", container.NewVBox(first, second), w)
 	closeButton := NewButton("Close", d.Hide)
 	SetButtons(d, closeButton)
-	Link(first, second, closeButton)
+	Link(d, first, second, closeButton)
 	Show(d)
 	c.Focus(first)
 	for _, step := range []struct {

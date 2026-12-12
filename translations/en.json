@@ -287,8 +287,5 @@
     "Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a bug, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you.": "Feedback goes to the project's GitHub Discussions, where anyone can read it, and posting needs a GitHub account. To report a bug, say what you did, what happened and what you expected. The version, this device's system and your MPC's model are filled in for you.",
     "The browser didn't open: {{.Error}}": "The browser didn't open: {{.Error}}",
     "Send Feedback…": "Send Feedback…",
-    "Found a bug, or have an idea?": "Found a bug, or have an idea?",
-    "Report incorrect behaviour.": "Report incorrect behaviour.",
-    "Propose a feature or an improvement.": "Propose a feature or an improvement.",
-    "Ask for help with using the app.": "Ask for help with using the app."
+    "Found a bug, or have an idea?": "Found a bug, or have an idea?"
 }
