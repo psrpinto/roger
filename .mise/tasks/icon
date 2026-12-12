@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Render Icon.svg to Icon.png, the app's icon"
+set -euo pipefail
+
+resvg --width 1024 --height 1024 Icon.svg Icon.png

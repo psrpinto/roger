@@ -9,6 +9,7 @@ minisign = "0.12"
 jq = "1.8.2"
 miniserve = "0.35.0"
 golangci-lint = "2.15.0"
+resvg = "0.51.0"
 # cgo compiler for native Windows builds (Fyne needs cgo).
 "github:mstorsjo/llvm-mingw" = { version = "20261117", asset_pattern = "llvm-mingw-*-ucrt-x86_64.zip", os = ["windows"] }
 

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1000 1000">
+  <!-- A full-bleed square: Fyne rounds it for macOS. -->
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2e3138"/>
+      <stop offset="1" stop-color="#17191d"/>
+    </linearGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#background)"/>
+  <!-- The R, drawn around its own box's centre (543.5, 536), then centred. -->
+  <g transform="translate(500 500) scale(0.85) translate(-543.5 -536)">
+    <path d="M372 804V268H581A134 134 0 0 1 581 536H372M574 536L708 804"
+      fill="none" stroke="#d6474f" stroke-width="114" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
