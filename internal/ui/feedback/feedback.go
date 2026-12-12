@@ -102,8 +102,7 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 	line := container.NewCenter()
 	// It sits clear of the window's bottom edge, as far from it as the help
 	// is from the window's edges.
-	pad := theme.Padding()
-	footer := container.New(layout.NewCustomPaddedLayout(pad, 3*theme.InnerPadding(), pad, pad), line)
+	footer := container.New(layout.NewCustomPaddedLayout(theme.Padding(), 3*theme.InnerPadding(), theme.Padding(), theme.Padding()), line)
 	dismiss := widget.NewButtonWithIcon("", theme.CancelIcon(), func() {
 		f.app.Preferences().SetBool(footerDismissedKey, true)
 		footer.Hide()
@@ -114,10 +113,15 @@ func (f *Feedback) Footer(w fyne.Window, show, relayout func()) fyne.CanvasObjec
 	// The buttons are as faded as the text: a button's text and icon follow
 	// its importance, which has no faded one, so their theme draws the
 	// foreground in the colour a low-importance label uses.
-	// The × comes first, then what it dismisses, close to it: the button's
-	// padding, the row's and the label's inset would leave a wide gap.
-	closer := container.New(layout.NewCustomPaddedHBoxLayout(-theme.InnerPadding()), faded(dismiss), text)
-	line.Add(newOutline(container.NewHBox(closer, faded(send))))
+	// The × comes first, then what it dismisses. It's a compact button, so
+	// its hover stays small and clear of the text and the outline, and the
+	// row's spacing goes, so the text's inset is the gap after it.
+	// Centred, it keeps its own height instead of the row's.
+	closeButton := container.NewCenter(container.NewThemeOverride(dismiss, compactTheme{}))
+	closer := container.New(layout.NewCustomPaddedHBoxLayout(0), closeButton, text)
+	pad := theme.Padding()
+	row := container.New(layout.NewCustomPaddedLayout(pad, pad, pad, pad), container.NewHBox(closer, faded(send)))
+	line.Add(newOutline(row))
 	if f.app.Preferences().Bool(footerDismissedKey) {
 		footer.Hide()
 	}
@@ -188,6 +192,17 @@ func (r *outlineRenderer) applyTheme() {
 // faded draws o's foreground in the colour a low-importance label uses.
 func faded(o fyne.CanvasObject) fyne.CanvasObject {
 	return container.NewThemeOverride(o, fadedTheme{})
+}
+
+// compactTheme is fadedTheme with buttons' inner padding cut to the theme
+// padding, for the feedback line's ×.
+type compactTheme struct{ fadedTheme }
+
+func (t compactTheme) Size(n fyne.ThemeSizeName) float32 {
+	if n == theme.SizeNameInnerPadding {
+		return appTheme().Size(theme.SizeNamePadding)
+	}
+	return t.fadedTheme.Size(n)
 }
 
 // fadedTheme is the app's theme, with the foreground in its disabled colour.
