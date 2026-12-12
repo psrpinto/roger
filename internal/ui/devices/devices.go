@@ -110,8 +110,9 @@ type Screen struct {
 	// byAddress pairs a device the search doesn't find, by the address typed
 	// in address, with the name typed in addressName, if any. addressNote
 	// says why the address can't be paired.
-	// guides say how to get connected.
+	// guides say how to get connected, and notes why the app isn't.
 	guides      []*guide
+	notes       []*note
 	byAddress   fyne.CanvasObject
 	addressName *widget.Entry
 	address     *widget.Entry
@@ -482,6 +483,7 @@ func (s *Screen) connectActive() {
 					if ctx.Err() == nil {
 						s.conn.slow = true
 						s.renderGuides()
+						s.renderNotes()
 					}
 				})
 			}
@@ -560,9 +562,10 @@ func (s *Screen) others() []discovery.Device {
 }
 
 // render lists the paired devices and the others, and shows in the guides
-// how to get connected.
+// how to get connected, and in the notes why the app isn't.
 func (s *Screen) render() {
 	s.renderGuides()
+	s.renderNotes()
 	// The active device first, then the others in the order they were
 	// paired.
 	var paired []fyne.CanvasObject
@@ -756,18 +759,22 @@ func connectionText(state mpc.State, err error) string {
 	case mpc.Connecting:
 		return lang.L("Connecting…")
 	}
-	var reason string
+	return lang.L("Not connected: {{.Reason}}", map[string]any{"Reason": disconnectedReason(err)})
+}
+
+// disconnectedReason says why the app isn't connected, given the error the
+// connection ended with.
+func disconnectedReason(err error) string {
 	switch {
 	case permission.IsDenied(err):
-		reason = lang.L("local network access is off")
+		return lang.L("local network access is off")
 	case errors.Is(err, mpc.ErrSSHOff):
-		reason = lang.L("the Developer Panel is off")
+		return lang.L("the Developer Panel is off")
 	case errors.Is(err, mpc.ErrLoginRefused):
-		reason = lang.L("it asks for an SSH key or a password")
+		return lang.L("it asks for an SSH key or a password")
 	default:
-		reason = lang.L("not reachable")
+		return lang.L("not reachable")
 	}
-	return lang.L("Not connected: {{.Reason}}", map[string]any{"Reason": reason})
 }
 
 // deviceCard shows d's name, serial and host on a card, then its status and

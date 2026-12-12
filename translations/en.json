@@ -105,6 +105,8 @@
     "Not allowed": "Not allowed",
     "Not checked yet": "Not checked yet",
     "Not connected: {{.Reason}}": "Not connected: {{.Reason}}",
+    "Not connected to {{.Name}}: {{.Reason}}": "Not connected to {{.Name}}: {{.Reason}}",
+    "Pair your MPC in Devices to use the tools that need it.": "Pair your MPC in Devices to use the tools that need it.",
     "Not listed?": "Not listed?",
     "Not set up": "Not set up",
     "Open": "Open",

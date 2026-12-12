@@ -21,6 +21,9 @@ const (
 	iconSize              = 40
 	// columns is the most tiles in a row.
 	columns = 4
+	// markSize is the size of the mark on the tiles of tools that need the
+	// MPC.
+	markSize = 16
 )
 
 // Tool is a part of the app the menu opens, such as the shell.
@@ -53,6 +56,12 @@ type dropper interface {
 type Home struct {
 	tools []Tool
 	menu  fyne.CanvasObject
+	grid  *widget.GridWrap
+	// centre holds the grid and the note under it, in the middle of the
+	// menu.
+	centre *fyne.Container
+	// offline is set while the app isn't connected to the active device.
+	offline bool
 	// tool shows the open tool, under guide.
 	tool  *fyne.Container
 	guide fyne.CanvasObject
@@ -66,10 +75,11 @@ type Home struct {
 	open int
 }
 
-// New returns the home view. menuGuide and toolGuide are overlays, stacked
-// over the menu and over an open tool, that say how to get connected while
-// the app isn't. onOpen opens tool i: it shows Open(i).
-func New(tools []Tool, menuGuide, toolGuide fyne.CanvasObject, onOpen func(i int)) *Home {
+// New returns the home view. note says under the menu why the app isn't
+// connected, while it isn't, and toolGuide, an overlay stacked over an open
+// tool that needs the MPC, how to get connected. onOpen opens tool i: it
+// shows Open(i).
+func New(tools []Tool, note, toolGuide fyne.CanvasObject, onOpen func(i int)) *Home {
 	h := &Home{tools: tools, tool: container.NewStack(), open: -1, views: make([]fyne.CanvasObject, len(tools))}
 	grid := widget.NewGridWrap(
 		func() int { return len(tools) },
@@ -78,8 +88,10 @@ func New(tools []Tool, menuGuide, toolGuide fyne.CanvasObject, onOpen func(i int
 			t := o.(*tile)
 			t.icon.SetResource(theme.NewColoredResource(tools[i].Icon, tools[i].Color))
 			t.name.SetText(tools[i].Name)
+			h.setMark(t, tools[i])
 		},
 	)
+	h.grid = grid
 	// Tiles open their tool, and stay unselected, so they open it again.
 	grid.OnSelected = func(i widget.GridWrapItemID) {
 		grid.UnselectAll()
@@ -94,7 +106,8 @@ func New(tools []Tool, menuGuide, toolGuide fyne.CanvasObject, onOpen func(i int
 	rows := float32((len(tools) + columns - 1) / columns)
 	pad := theme.Padding()
 	tiles := sized(grid, across*(tileWidth+pad)-pad+0.5, rows*(tileHeight+pad)-pad+1)
-	h.menu = container.NewStack(container.NewVScroll(container.NewPadded(container.NewCenter(tiles))), menuGuide)
+	h.centre = container.NewCenter(container.NewVBox(tiles, note))
+	h.menu = container.NewVScroll(container.NewPadded(h.centre))
 	h.guide = toolGuide
 	return h
 }
@@ -106,16 +119,46 @@ func sized(o fyne.CanvasObject, width, height float32) fyne.CanvasObject {
 	return container.NewStack(size, o)
 }
 
-// tile is a tool in the menu: its icon, in its colour, above its name, in a border. The
-// border isn't filled, so the menu's hover and focus highlights show in it.
+// setMark shows on t whether tool needs the MPC, and whether the app is
+// connected to it: a computer in grey while it is, a warning in the accent
+// while it isn't. Tools that don't need the MPC have no mark.
+func (h *Home) setMark(t *tile, tool Tool) {
+	switch {
+	case tool.Offline:
+		t.mark.Hide()
+		return
+	case h.offline:
+		t.mark.SetResource(theme.NewPrimaryThemedResource(theme.WarningIcon()))
+	default:
+		t.mark.SetResource(theme.NewColoredResource(theme.ComputerIcon(), theme.ColorNamePlaceHolder))
+	}
+	t.mark.Show()
+}
+
+// SetOffline marks the tools that need the MPC as unavailable while offline
+// is set, i.e. while the app isn't connected to the active device. Call it
+// each time the note may have changed: it lays the menu out again, since
+// showing, hiding or changing the note doesn't.
+func (h *Home) SetOffline(offline bool) {
+	if offline != h.offline {
+		h.offline = offline
+		h.grid.Refresh()
+	}
+	h.centre.Refresh()
+}
+
+// tile is a tool in the menu: its icon, in its colour, above its name, in a
+// border, with a mark in its corner if it needs the MPC. The border isn't
+// filled, so the menu's hover and focus highlights show in it.
 type tile struct {
 	widget.BaseWidget
 	icon *widget.Icon
 	name *widget.Label
+	mark *widget.Icon
 }
 
 func newTile() fyne.CanvasObject {
-	t := &tile{icon: widget.NewIcon(nil), name: widget.NewLabelWithStyle("", fyne.TextAlignCenter, fyne.TextStyle{})}
+	t := &tile{icon: widget.NewIcon(nil), name: widget.NewLabelWithStyle("", fyne.TextAlignCenter, fyne.TextStyle{}), mark: widget.NewIcon(nil)}
 	t.ExtendBaseWidget(t)
 	return t
 }
@@ -128,7 +171,8 @@ func (t *tile) CreateRenderer() fyne.WidgetRenderer {
 	inset := container.New(layout.NewCustomPaddedLayout(1, 1, 1, 1), border)
 	icon := container.NewCenter(container.NewGridWrap(fyne.NewSquareSize(iconSize), t.icon))
 	content := container.NewVBox(layout.NewSpacer(), icon, t.name, layout.NewSpacer())
-	r := &tileRenderer{WidgetRenderer: widget.NewSimpleRenderer(container.NewStack(size, inset, content)), tile: t, border: border}
+	mark := container.NewPadded(container.NewVBox(container.NewHBox(layout.NewSpacer(), container.NewGridWrap(fyne.NewSquareSize(markSize), t.mark))))
+	r := &tileRenderer{WidgetRenderer: widget.NewSimpleRenderer(container.NewStack(size, inset, content, mark)), tile: t, border: border}
 	r.applyTheme()
 	return r
 }

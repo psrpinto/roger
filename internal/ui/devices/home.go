@@ -15,6 +15,53 @@ import (
 	"github.com/psrpinto/roger/internal/mpc"
 )
 
+// trouble is why the app isn't connected to the active device, as the
+// guides and notes tell it.
+type trouble int
+
+const (
+	// noTrouble means connected, or connecting for only a moment, so
+	// there's nothing to say.
+	noTrouble trouble = iota
+	nonePaired
+	noneActive
+	// connectingSlowly means connecting for longer than connectingDelay.
+	connectingSlowly
+	panelOff
+	loginDenied
+	unreachable
+)
+
+// trouble returns why the app isn't connected to the active device.
+func (s *Screen) trouble() trouble {
+	switch {
+	case len(s.paired) == 0:
+		return nonePaired
+	case indexOf(s.paired, s.active) < 0:
+		return noneActive
+	case s.conn.state == mpc.Connected, s.conn.state == mpc.Connecting && !s.conn.slow:
+		return noTrouble
+	case s.conn.state == mpc.Connecting:
+		return connectingSlowly
+	case errors.Is(s.conn.err, mpc.ErrSSHOff):
+		return panelOff
+	case errors.Is(s.conn.err, mpc.ErrLoginRefused):
+		return loginDenied
+	default:
+		return unreachable
+	}
+}
+
+// activeName returns the name of the active device, for the guides' and
+// notes' text, or none while there's none.
+func (s *Screen) activeName() map[string]any {
+	names := map[string]any{}
+	if i := indexOf(s.paired, s.active); i >= 0 {
+		names["Name"] = s.name(s.paired[i])
+	}
+	return names
+}
+
 // guide says how to get connected, while the app isn't connected to the
 // active device or none is active.
 type guide struct {
@@ -48,40 +95,35 @@ func (s *Screen) renderGuides() {
 }
 
 func (s *Screen) renderGuide(g *guide) {
-	names := map[string]any{}
-	if i := indexOf(s.paired, s.active); i >= 0 {
-		names["Name"] = s.name(s.paired[i])
-	}
+	names := s.activeName()
 	var lines []fyne.CanvasObject
-	connecting := false
-	switch {
-	case len(s.paired) == 0:
+	t := s.trouble()
+	switch t {
+	case noTrouble:
+	case nonePaired:
 		lines = []fyne.CanvasObject{
 			heading(lang.L("Connect your MPC")),
 			paragraph(lang.L("MPCs on the same network as this device show in Devices. Pair yours there.")),
 		}
-	case names["Name"] == nil:
+	case noneActive:
 		lines = []fyne.CanvasObject{
 			heading(lang.L("Connect your MPC")),
 			paragraph(lang.L("Make one of your paired MPCs active in Devices.")),
 		}
-	// Connected, or connecting for only a moment: nothing to say.
-	case s.conn.state == mpc.Connected, s.conn.state == mpc.Connecting && !s.conn.slow:
-	case s.conn.state == mpc.Connecting:
-		connecting = true
+	case connectingSlowly:
 		lines = []fyne.CanvasObject{container.NewCenter(container.NewHBox(g.activity, widget.NewLabel(lang.L("Connecting to {{.Name}}…", names))))}
-	case errors.Is(s.conn.err, mpc.ErrSSHOff):
+	case panelOff:
 		lines = append([]fyne.CanvasObject{heading(lang.L("Turn on the Developer Panel"))},
 			developerPanelText(lang.L("Connecting to your MPC needs its Developer Panel. On your MPC, open Menu › Preferences › Enhancements and turn on Developer Panel. You'll be connected to {{.Name}} as soon as the Developer Panel is on.", names))...)
-	case errors.Is(s.conn.err, mpc.ErrLoginRefused):
+	case loginDenied:
 		lines = append([]fyne.CanvasObject{heading(lang.L("Can't log in to {{.Name}}", names))}, loginRefusedText()...)
-	default:
+	case unreachable:
 		lines = []fyne.CanvasObject{
 			heading(lang.L("Can't reach {{.Name}}", names)),
 			paragraph(lang.L("Make sure {{.Name}} is on and connected to the same network as this device. You'll be connected as soon as it's back.", names)),
 		}
 	}
-	if connecting {
+	if t == connectingSlowly {
 		g.activity.Start()
 	} else {
 		g.activity.Stop()
@@ -91,7 +133,7 @@ func (s *Screen) renderGuide(g *guide) {
 		g.overlay.Hide()
 		return
 	}
-	if !connecting {
+	if t != connectingSlowly {
 		open := widget.NewButton(lang.L("Open Devices"), s.onOpen)
 		open.Importance = widget.HighImportance
 		// Labels inset their text, buttons don't: the padding lines it up,
@@ -102,4 +144,71 @@ func (s *Screen) renderGuide(g *guide) {
 	g.box.Objects = lines
 	g.box.Refresh()
 	g.overlay.Show()
+}
+
+// note says in a line why the app isn't connected to the active device, with
+// a button that opens Devices.
+type note struct {
+	box      *fyne.Container
+	label    *widget.Label
+	open     *widget.Button
+	activity *widget.Activity
+	// onShown is told whether the note shows, each time it's rendered.
+	onShown func(bool)
+}
+
+// Note returns a line that says why the app isn't connected to the active
+// device, or that none is, with a button that opens Devices. It's hidden
+// while the app is connected, and whenever the guides are. onShown is told
+// whether it shows each time that may have changed, and once now; it may be
+// nil. Each call returns a new one.
+func (s *Screen) Note(onShown func(shown bool)) fyne.CanvasObject {
+	n := &note{label: widget.NewLabel(""), activity: widget.NewActivity(), onShown: onShown}
+	n.open = widget.NewButton(lang.L("Open Devices"), s.onOpen)
+	n.box = container.NewCenter(container.NewHBox(n.activity, n.label, n.open))
+	s.notes = append(s.notes, n)
+	s.renderNote(n)
+	return n.box
+}
+
+// renderNotes shows in each note why the app isn't connected.
+func (s *Screen) renderNotes() {
+	for _, n := range s.notes {
+		s.renderNote(n)
+	}
+}
+
+func (s *Screen) renderNote(n *note) {
+	names := s.activeName()
+	t := s.trouble()
+	switch t {
+	case nonePaired:
+		n.label.SetText(lang.L("Pair your MPC in Devices to use the tools that need it."))
+	case noneActive:
+		n.label.SetText(lang.L("Make one of your paired MPCs active in Devices."))
+	case connectingSlowly:
+		n.label.SetText(lang.L("Connecting to {{.Name}}…", names))
+	case noTrouble:
+	default:
+		names["Reason"] = disconnectedReason(s.conn.err)
+		n.label.SetText(lang.L("Not connected to {{.Name}}: {{.Reason}}", names))
+	}
+	if t == connectingSlowly {
+		n.activity.Show()
+		n.activity.Start()
+		n.open.Hide()
+	} else {
+		n.activity.Stop()
+		n.activity.Hide()
+		n.open.Show()
+	}
+	if t == noTrouble {
+		n.box.Hide()
+	} else {
+		n.box.Show()
+	}
+	n.box.Refresh()
+	if n.onShown != nil {
+		n.onShown(t != noTrouble)
+	}
 }

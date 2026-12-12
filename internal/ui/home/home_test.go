@@ -160,6 +160,59 @@ func TestMenuOpens(t *testing.T) {
 	}
 }
 
+// The menu shows the note, not an overlay, and marks the tools that need the
+// MPC: in grey while connected, with a warning while not.
+func TestMarks(t *testing.T) {
+	test.NewTempApp(t)
+	tools := []Tool{{Name: "Shell", Icon: theme.ComputerIcon()}, {Name: "Maker", Icon: theme.ComputerIcon(), Offline: true}}
+	note := widget.NewLabel("note")
+	h := New(tools, note, widget.NewLabel(""), func(int) {})
+	w := test.NewWindow(h.Menu())
+	defer w.Close()
+	w.Resize(fyne.NewSize(800, 600))
+	if _, ok := h.Menu().(*container.Scroll); !ok {
+		t.Fatalf("the menu is a %T, want the grid's scroll with nothing over it", h.Menu())
+	}
+	if !contains(h.centre, note) {
+		t.Fatal("the note isn't under the grid")
+	}
+
+	marks := func() (shell, maker *widget.Icon) {
+		for _, o := range test.LaidOutObjects(h.Menu()) {
+			if tl, ok := o.(*tile); ok {
+				if tl.name.Text == "Shell" {
+					shell = tl.mark
+				} else {
+					maker = tl.mark
+				}
+			}
+		}
+		return shell, maker
+	}
+	shell, maker := marks()
+	if shell == nil || maker == nil {
+		t.Fatal("tiles not found")
+	}
+	if maker.Visible() {
+		t.Error("a tool that doesn't need the MPC is marked")
+	}
+	if !shell.Visible() || shell.Resource.Name() != theme.NewColoredResource(theme.ComputerIcon(), theme.ColorNamePlaceHolder).Name() {
+		t.Errorf("connected, the mark is %v, want the grey computer", shell.Resource)
+	}
+	h.SetOffline(true)
+	shell, maker = marks()
+	if !shell.Visible() || shell.Resource.Name() != theme.NewPrimaryThemedResource(theme.WarningIcon()).Name() {
+		t.Errorf("offline, the mark is %v, want the warning", shell.Resource)
+	}
+	if maker.Visible() {
+		t.Error("a tool that doesn't need the MPC is marked offline")
+	}
+	h.SetOffline(false)
+	if shell, _ = marks(); shell.Resource.Name() != theme.NewColoredResource(theme.ComputerIcon(), theme.ColorNamePlaceHolder).Name() {
+		t.Errorf("connected again, the mark is %v, want the grey computer", shell.Resource)
+	}
+}
+
 // shows reports whether c shows objects, bottom to top, and nothing else.
 func shows(c *fyne.Container, objects ...fyne.CanvasObject) bool {
 	if len(c.Objects) != len(objects) {

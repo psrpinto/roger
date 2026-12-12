@@ -31,7 +31,7 @@ import (
 )
 
 // Window is the main window. It shows the home view, a menu of the tools
-// that says above it how to connect an MPC until the app is connected, a
+// that says under it why the app isn't connected to an MPC while it isn't, a
 // tool, the devices, Settings or the release notes.
 type Window struct {
 	fyne.Window
@@ -125,7 +125,16 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 			return expmkr.New(c, expmkrActivity)
 		}, Offline: true},
 	}
-	w.home = home.New(w.tools, w.devices.Guide(), w.devices.Guide(), w.showTool)
+	// The note under the menu marks the tools that need the MPC as
+	// unavailable while it shows. It's told once before the home view
+	// exists, which is then told what the note says.
+	note := w.devices.Note(func(shown bool) {
+		if w.home != nil {
+			w.home.SetOffline(shown)
+		}
+	})
+	w.home = home.New(w.tools, note, w.devices.Guide(), w.showTool)
+	w.home.SetOffline(note.Visible())
 	// Files dropped on the window go to the tool open, if it takes them.
 	w.SetOnDropped(func(_ fyne.Position, uris []fyne.URI) { w.home.Dropped(uris) })
 	var permissionsView fyne.CanvasObject

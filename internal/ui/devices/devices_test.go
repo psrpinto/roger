@@ -154,9 +154,11 @@ func TestHome(t *testing.T) {
 
 	// Nothing paired: how to pair one, from Devices.
 	assertLabel(t, h.home, lang.L("Connect your MPC"))
+	h.assertNote(lang.L("Pair your MPC in Devices to use the tools that need it."))
 	test.Tap(findButton(t, h.home, lang.L("Open Devices")))
-	if h.opened != 1 {
-		t.Fatalf("opened %d times, want 1", h.opened)
+	test.Tap(findButton(t, h.note, lang.L("Open Devices")))
+	if h.opened != 2 {
+		t.Fatalf("opened %d times, want 2: from the guide and the note", h.opened)
 	}
 
 	// A quick connection isn't announced; a slow one is.
@@ -166,24 +168,34 @@ func TestHome(t *testing.T) {
 	if hasLabel(h.home, lang.L("Connecting to {{.Name}}…", names)) {
 		t.Error("connecting shown at once")
 	}
+	h.assertNote("")
 	h.runUI()
 	assertLabel(t, h.home, lang.L("Connecting to {{.Name}}…", names))
 	if hasButton(h.home, lang.L("Open Devices")) {
 		t.Error("Open Devices shown while connecting")
 	}
+	h.assertNote(lang.L("Connecting to {{.Name}}…", names))
+	if findButton(t, h.note, lang.L("Open Devices")).Visible() {
+		t.Error("the note's Open Devices shown while connecting")
+	}
 
 	for _, tt := range []struct {
-		err  error
-		want string
+		err    error
+		want   string
+		reason string
 	}{
-		{mpc.ErrSSHOff, lang.L("Turn on the Developer Panel")},
-		{mpc.ErrLoginRefused, lang.L("Can't log in to {{.Name}}", names)},
-		{context.DeadlineExceeded, lang.L("Can't reach {{.Name}}", names)},
+		{mpc.ErrSSHOff, lang.L("Turn on the Developer Panel"), lang.L("the Developer Panel is off")},
+		{mpc.ErrLoginRefused, lang.L("Can't log in to {{.Name}}", names), lang.L("it asks for an SSH key or a password")},
+		{context.DeadlineExceeded, lang.L("Can't reach {{.Name}}", names), lang.L("not reachable")},
 	} {
 		c.update(mpc.Disconnected, tt.err)
 		h.runUI()
 		assertLabel(t, h.home, tt.want)
 		findButton(t, h.home, lang.L("Open Devices"))
+		h.assertNote(lang.L("Not connected to {{.Name}}: {{.Reason}}", map[string]any{"Name": xse.Name, "Reason": tt.reason}))
+		if !findButton(t, h.note, lang.L("Open Devices")).Visible() {
+			t.Error("the note's Open Devices hidden")
+		}
 	}
 
 	// Connected: nothing to say, and the login is told once, though other
@@ -193,6 +205,7 @@ func TestHome(t *testing.T) {
 	if h.guide.Visible() {
 		t.Error("guide shown while connected")
 	}
+	h.assertNote("")
 	s.update([]discovery.Device{xse}, nil)
 	if h.client == nil || h.logins != 1 {
 		t.Fatalf("told %d logins, last %v; want 1, not nil", h.logins, h.client)
@@ -219,6 +232,7 @@ func TestHome(t *testing.T) {
 		t.Error("login not ended on forgetting the active device")
 	}
 	assertLabel(t, h.home, lang.L("Make one of your paired MPCs active in Devices."))
+	h.assertNote(lang.L("Make one of your paired MPCs active in Devices."))
 	// The only one left becomes active.
 	s.forget(live.ID)
 	assertActive(t, s, one.ID)
@@ -327,6 +341,10 @@ type harness struct {
 	// guide is the guide the test checks, and home what it shows.
 	guide fyne.CanvasObject
 	home  *fyne.Container
+	// note is the note the test checks, and noteShown what it last said
+	// of whether it shows.
+	note      fyne.CanvasObject
+	noteShown bool
 	// client is the last login onLogin was told, and logins counts the
 	// ones that weren't nil.
 	client *mpc.Client
@@ -398,6 +416,7 @@ func (h *harness) screen() *Screen {
 	})
 	h.guide = s.Guide()
 	h.home = s.guides[len(s.guides)-1].box
+	h.note = s.Note(func(shown bool) { h.noteShown = shown })
 	s.visit = h.ctx
 	s.checkEvery = time.Millisecond
 	return s
@@ -428,6 +447,22 @@ func (h *harness) connected(host string) fakeConn {
 		h.t.Fatalf("not connected to %q", host)
 		return fakeConn{}
 	}
+}
+
+// assertNote checks the note shows text, or is hidden if text is empty, and
+// said so.
+func (h *harness) assertNote(text string) {
+	h.t.Helper()
+	if text == "" {
+		if h.note.Visible() || h.noteShown {
+			h.t.Fatalf("note shown (told %v), want it hidden", h.noteShown)
+		}
+		return
+	}
+	if !h.note.Visible() || !h.noteShown {
+		h.t.Fatalf("note hidden (told shown %v), want %q", h.noteShown, text)
+	}
+	assertLabel(h.t, h.note, text)
 }
 
 func (h *harness) assertStatus(name string, state mpc.State) {
