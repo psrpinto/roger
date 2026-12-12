@@ -158,19 +158,19 @@ func (s *Screen) renderGuide(g *guide) {
 	g.overlay.Show()
 }
 
-// note says quietly that the app isn't connected to an MPC, with a link
+// note says quietly that the app isn't connected to an MPC, with a button
 // that opens Devices.
 type note struct {
 	box      *fyne.Container
 	label    *widget.Label
-	open     *widget.Hyperlink
+	open     *widget.Button
 	activity *widget.Activity
 	// onShown is told whether the note shows, each time it's rendered.
 	onShown func(bool)
 }
 
 // Note returns a line that says the app isn't connected to the active
-// device, or that no MPC is, with a link that opens Devices. They're
+// device, or that no MPC is, with a button that opens Devices. They're
 // centred, and wrap to the width they're given. The note is hidden while the
 // app is connected, and whenever the guides are. onShown is told whether it
 // shows each time that may have changed, and once now; it may be nil. Each
@@ -180,8 +180,7 @@ func (s *Screen) Note(onShown func(shown bool)) fyne.CanvasObject {
 	n.label.Alignment = fyne.TextAlignCenter
 	n.label.Wrapping = fyne.TextWrapWord
 	n.label.Importance = widget.LowImportance
-	n.open = widget.NewHyperlink(lang.L("Open Devices"), nil)
-	n.open.OnTapped = s.onOpen
+	n.open = widget.NewButton(lang.L("Open Devices"), s.onOpen)
 	n.box = container.NewVBox(n.label, container.NewCenter(container.NewStack(n.activity, n.open)))
 	s.notes = append(s.notes, n)
 	s.renderNote(n)

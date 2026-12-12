@@ -161,7 +161,7 @@ func TestHome(t *testing.T) {
 	assertLabel(t, h.home, lang.L("Connect your MPC"))
 	h.assertNote(lang.L("No MPC connected."))
 	test.Tap(findButton(t, h.home, lang.L("Open Devices")))
-	h.noteLink().OnTapped()
+	test.Tap(h.noteButton())
 	if h.opened != 2 {
 		t.Fatalf("opened %d times, want 2: from the guide and the note", h.opened)
 	}
@@ -180,7 +180,7 @@ func TestHome(t *testing.T) {
 		t.Error("Open Devices shown while connecting")
 	}
 	h.assertNote(lang.L("Connecting to {{.Name}}…", names))
-	if h.noteLink().Visible() {
+	if h.noteButton().Visible() {
 		t.Error("the note's Open Devices shown while connecting")
 	}
 
@@ -197,7 +197,7 @@ func TestHome(t *testing.T) {
 		assertLabel(t, h.home, tt.want)
 		findButton(t, h.home, lang.L("Open Devices"))
 		h.assertNote(lang.L("{{.Name}} isn't connected.", names))
-		if !h.noteLink().Visible() {
+		if !h.noteButton().Visible() {
 			t.Error("the note's Open Devices hidden")
 		}
 	}
@@ -453,16 +453,10 @@ func (h *harness) connected(host string) fakeConn {
 	}
 }
 
-// noteLink returns the note's link to Devices.
-func (h *harness) noteLink() *widget.Hyperlink {
+// noteButton returns the note's button that opens Devices.
+func (h *harness) noteButton() *widget.Button {
 	h.t.Helper()
-	for _, o := range test.LaidOutObjects(h.note) {
-		if l, ok := o.(*widget.Hyperlink); ok && l.Text == lang.L("Open Devices") {
-			return l
-		}
-	}
-	h.t.Fatal("no Open Devices link in the note")
-	return nil
+	return findButton(h.t, h.note, lang.L("Open Devices"))
 }
 
 // assertNote checks the note shows text, or is hidden if text is empty, and
