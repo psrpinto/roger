@@ -53,7 +53,7 @@ macOS never asks apps started from Terminal for local network access or for fold
 
 The packaged app is a release build, so it may download the latest release and install it when you quit. Run `dev:open-packaged` again to get your build back.
 
-To start again, quit the app, run `mise run dev:reset-permissions` (it also resets macOS's folder answers), and remove the app from System Settings › Privacy & Security › Local Network (select it, then click −).
+To start again, quit the app and run `mise run dev:reset-permissions`. It resets the app's answers and macOS's permissions, except local network access, which macOS can't reset from the command line: the task opens Privacy & Security, where you select the app under Local Network and click −.
 
 ### Testing several devices
 

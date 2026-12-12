@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Forget the app's permission answers, so it explains and asks for local network access again, and macOS asks again for each folder (macOS)"
+#MISE description="Forget the app's permission answers and reset macOS's, so the app explains and asks for each again (macOS)"
 #MISE skip_if="{{ os() != 'macos' }}"
 set -euo pipefail
 
@@ -21,10 +21,16 @@ else
   echo "No preferences at $prefs; nothing to reset there."
 fi
 
-# macOS's answers for the folders the Browser opens. tccutil fails when
+# macOS's answers for every permission the system keeps in its privacy
+# database (TCC), such as the folders the app opens. tccutil fails when
 # LaunchServices doesn't know the app, e.g. before it was first opened.
-for service in SystemPolicyDesktopFolder SystemPolicyDocumentsFolder SystemPolicyDownloadsFolder SystemPolicyRemovableVolumes SystemPolicyNetworkVolumes; do
-  tccutil reset "$service" "$APP_ID" >/dev/null || echo "warning: couldn't reset $service for $APP_ID" >&2
-done
-echo "Reset macOS's folder answers for $APP_ID."
-echo "macOS keeps its local network answer: to reset it, remove $APP_NAME from System Settings › Privacy & Security › Local Network."
+if tccutil reset All "$APP_ID" >/dev/null; then
+  echo "Reset macOS's permissions for $APP_ID."
+else
+  echo "warning: couldn't reset macOS's permissions for $APP_ID" >&2
+fi
+
+# Local network access isn't kept there, and has no command to reset it, so
+# the user removes the app from the list in System Settings.
+echo "macOS can't reset local network access from the command line: in Privacy & Security › Local Network, select $APP_NAME and click −."
+open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
