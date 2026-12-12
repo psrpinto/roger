@@ -9,7 +9,6 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/storage"
@@ -239,26 +238,11 @@ func (v *view) choose() {
 // chooseFolder asks, in w, for a workspace folder, starting next to current,
 // the workspace open, if any, and calls chosen with the one chosen.
 func chooseFolder(w fyne.Window, current string, chosen func(dir string)) {
-	if w == nil {
-		return
-	}
-	d := dialog.NewFolderOpen(func(uri fyne.ListableURI, err error) {
-		if err != nil {
-			fyne.LogError("failed to choose a folder", err)
-			return
-		}
-		if uri != nil {
-			chosen(uri.Path())
-		}
-	}, w)
-	d.SetConfirmText(lang.L("Choose"))
+	start := ""
 	if current != "" {
-		if parent, err := storage.ListerForURI(storage.NewFileURI(filepath.Dir(current))); err == nil {
-			d.SetLocation(parent)
-		}
+		start = filepath.Dir(current)
 	}
-	d.Resize(fyne.NewSize(720, 480))
-	dialogs.Show(d)
+	dialogs.ChooseFolder(w, start, lang.L("Choose"), chosen)
 }
 
 // showWorkspace shows ws's files, starting in its Kits, next to the preview
