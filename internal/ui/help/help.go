@@ -1,14 +1,12 @@
 // Package help shows a tool's help: pages of text, a tab each, in a dialog
-// that fills the window.
+// that fills the window, closed from the × at its top, a click outside it or
+// Esc.
 package help
 
 import (
-	"image/color"
-
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/lang"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -40,22 +38,9 @@ func Show(w fyne.Window, tool string, pages []Page) {
 		}
 		tabs.Append(container.NewTabItem(lang.L(page.Title), container.NewVScroll(text)))
 	}
-	size := canvas.NewRectangle(color.Transparent)
-	d := dialog.NewCustomWithoutButtons(Title(tool), container.NewStack(size, tabs), w)
-	closeButton := dialogs.NewButton(lang.L("Close"), d.Hide)
-	closeButton.Importance = widget.HighImportance
-	dialogs.SetButtons(d, closeButton)
-	// The dialog is as big as its content asks: in the running app, a size
-	// given with Resize doesn't stay (the test driver keeps it). So the
-	// content asks for the window's size, less the margins and what the
-	// dialog puts around it (title, buttons, padding), measured with the
-	// content larger than anything else in it.
-	measure := fyne.NewSize(2000, 2000)
-	size.SetMinSize(measure)
-	chrome := d.MinSize().Subtract(measure)
-	size.SetMinSize(w.Canvas().Size().Subtract(chrome).SubtractWidthHeight(2*margin, 2*margin))
+	d := dialogs.NewClosable(w, Title(tool), tabs)
+	d.Fill(margin)
 	dialogs.Show(d)
-	w.Canvas().Focus(closeButton)
 }
 
 // Title is the title of the help of the tool named tool, as its dialog and

@@ -8,6 +8,9 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
+
+	"github.com/psrpinto/roger/internal/ui/dialogs"
+	"github.com/psrpinto/roger/internal/ui/popup"
 )
 
 // pages are a help with a code block tall enough to scroll in a small
@@ -62,21 +65,40 @@ func TestScrollsOverCode(t *testing.T) {
 	}
 }
 
-// The help fills the window, but for its margins.
+// The help fills the window, but for its margins, as the window's size
+// changes.
 func TestFillsWindow(t *testing.T) {
 	w := show(t, fyne.NewSize(900, 600))
 	c := w.Canvas()
-	var popUp *widget.PopUp
-	for _, o := range test.LaidOutObjects(c.Overlays().Top()) {
-		if p, ok := o.(*widget.PopUp); ok {
-			popUp = p
+	card := func() *popup.Card {
+		t.Helper()
+		for _, o := range test.LaidOutObjects(c.Overlays().Top()) {
+			if p, ok := o.(*popup.Card); ok {
+				return p
+			}
+		}
+		t.Fatal("no help dialog")
+		return nil
+	}
+	for _, size := range []fyne.Size{fyne.NewSize(900, 600), fyne.NewSize(1100, 720)} {
+		w.Resize(size)
+		want := c.Size().SubtractWidthHeight(2*margin, 2*margin)
+		if got := card().Size(); got != want {
+			t.Errorf("in a window of %v, the help is %v, want %v", size, got, want)
 		}
 	}
-	if popUp == nil {
-		t.Fatal("no help dialog")
+}
+
+// The × closes the help.
+func TestClose(t *testing.T) {
+	w := show(t, fyne.NewSize(900, 600))
+	c := w.Canvas()
+	for _, o := range test.LaidOutObjects(c.Overlays().Top()) {
+		if b, ok := o.(*dialogs.Button); ok && b.Icon != nil {
+			test.Tap(b)
+		}
 	}
-	want := c.Size().SubtractWidthHeight(2*margin, 2*margin)
-	if got := popUp.MinSize(); got != want {
-		t.Errorf("help asks for %v, want %v", got, want)
+	if c.Overlays().Top() != nil {
+		t.Error("the × didn't close the help")
 	}
 }

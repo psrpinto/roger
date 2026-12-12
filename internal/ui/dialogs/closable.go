@@ -8,7 +8,6 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
-	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 
@@ -16,8 +15,8 @@ import (
 )
 
 // Closable is a dialog with no buttons at its bottom, for content that is
-// itself a choice: a × at the end of its title closes it, as do a click
-// outside it and Esc. Fyne's own dialogs have neither: their title is only
+// itself a choice, or that's only read: a × at the end of its title closes
+// it, as do a click outside it and Esc. Fyne's own dialogs have neither: their title is only
 // text, and a click outside one does nothing. Show it with Show.
 type Closable struct {
 	window   fyne.Window
@@ -42,6 +41,12 @@ func NewClosable(w fyne.Window, title string, content fyne.CanvasObject) *Closab
 	body := container.NewStack(wide, container.NewBorder(container.NewBorder(nil, nil, nil, d.closeBtn, heading), nil, nil, nil, content))
 	d.root = newBackdrop(popup.NewCard(body), d.Hide)
 	return d
+}
+
+// Fill makes the dialog fill the window, but for margin on each side, as
+// the window's size changes, instead of being as big as its content.
+func (d *Closable) Fill(margin float32) {
+	d.root.margin = margin
 }
 
 // Show shows the dialog. Call the package's Show instead, so Esc reaches it.
@@ -93,11 +98,13 @@ func (d *Closable) CloseButton() *Button { return d.closeBtn }
 
 // backdrop dims the window under a card in its middle, as Fyne dims it under
 // a modal pop-up, and calls tapped when it's clicked outside the card. It
-// takes the hovers and scrolls meant for what's under it.
+// takes the hovers and scrolls meant for what's under it. The card is as big
+// as its content, or, with a margin, fills the backdrop but for it.
 type backdrop struct {
 	widget.BaseWidget
 	card   *popup.Card
 	tapped func()
+	margin float32
 }
 
 var (
@@ -122,30 +129,48 @@ func (*backdrop) MouseMoved(*desktop.MouseEvent)     {}
 func (*backdrop) MouseOut()                          {}
 
 func (b *backdrop) CreateRenderer() fyne.WidgetRenderer {
-	shade := canvas.NewRectangle(nil)
-	r := &backdropRenderer{
-		WidgetRenderer: widget.NewSimpleRenderer(container.NewStack(shade, container.New(layout.NewCenterLayout(), b.card))),
-		backdrop:       b,
-		shade:          shade,
-	}
+	r := &backdropRenderer{backdrop: b, shade: canvas.NewRectangle(color.Transparent)}
 	r.applyTheme()
 	return r
 }
 
-// backdropRenderer lays the backdrop out as a simple renderer does, and
-// applies the theme's colour to the shade on each refresh.
+// backdropRenderer lays the shade over the whole backdrop and the card on
+// it, and applies the theme's colour to the shade on each refresh.
 type backdropRenderer struct {
-	fyne.WidgetRenderer
 	backdrop *backdrop
 	shade    *canvas.Rectangle
 }
 
+func (r *backdropRenderer) Objects() []fyne.CanvasObject {
+	return []fyne.CanvasObject{r.shade, r.backdrop.card}
+}
+
+func (r *backdropRenderer) Layout(size fyne.Size) {
+	r.shade.Resize(size)
+	card := r.backdrop.card
+	if m := r.backdrop.margin; m > 0 {
+		card.Resize(size.SubtractWidthHeight(2*m, 2*m).Max(card.MinSize()))
+		card.Move(fyne.NewPos(m, m))
+		return
+	}
+	// Wrapped text is as tall as the width it was last laid out at, so the
+	// card is given its width before its height is read.
+	card.Resize(card.MinSize())
+	card.Resize(card.MinSize())
+	card.Move(fyne.NewPos((size.Width-card.Size().Width)/2, (size.Height-card.Size().Height)/2))
+}
+
+func (r *backdropRenderer) MinSize() fyne.Size {
+	return r.backdrop.card.MinSize()
+}
+
 func (r *backdropRenderer) Refresh() {
 	r.applyTheme()
-	r.WidgetRenderer.Refresh()
 	r.Layout(r.backdrop.Size())
-	r.Layout(r.backdrop.Size())
+	r.backdrop.card.Refresh()
 }
+
+func (r *backdropRenderer) Destroy() {}
 
 func (r *backdropRenderer) applyTheme() {
 	th := r.backdrop.Theme()
