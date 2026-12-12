@@ -143,6 +143,7 @@ func NewWindow(ctx context.Context, a fyne.App, updates *settings.Updates, chang
 		}
 	})
 	w.feedback = feedback.New(a, w.devices.ActiveModel)
+	w.devices.SetFeedback(w.showFeedback)
 	// Each tool's work shows in the activity under its name, in its colour.
 	browserActivity := w.activity.Source(lang.L("Browser"), apptheme.ColorNameYellow)
 	maker := expmkr.New(w.activity.Source(lang.L("Expansion maker"), apptheme.ColorNamePurple))

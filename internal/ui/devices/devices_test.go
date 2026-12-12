@@ -301,6 +301,16 @@ func TestModels(t *testing.T) {
 	h.connected(one.Host)
 	assertLabel(t, s.pairedBox, experimental)
 	assertActiveModel(t, s, "MPC One (Gen 2)")
+	// The note offers feedback once the screen knows how to show it.
+	if hasButton(s.pairedBox, lang.L("Send feedback")) {
+		t.Error("the note offers feedback with nothing to show it")
+	}
+	feedback := 0
+	s.SetFeedback(func() { feedback++ })
+	test.Tap(findButton(t, s.pairedBox, lang.L("Send feedback")))
+	if feedback != 1 {
+		t.Errorf("Send feedback showed feedback %d times, want 1", feedback)
+	}
 	if s := h.screen(); !hasLabel(s.pairedBox, experimental) {
 		t.Error("the model isn't remembered")
 	}

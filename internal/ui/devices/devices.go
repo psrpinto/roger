@@ -92,6 +92,9 @@ type Screen struct {
 	// onLogin is told each login to the active device, and nil once it
 	// ends.
 	onLogin func(*mpc.Client)
+	// onFeedback shows how to send feedback, from the note on a model whose
+	// support is experimental, or is nil.
+	onFeedback func()
 
 	// The rest is only used on the UI goroutine.
 	found []discovery.Device
@@ -779,6 +782,13 @@ func (s *Screen) pairedCard(d discovery.Device) fyne.CanvasObject {
 	return deviceCard(shown, nil, status, s.support(d.ID), container.NewBorder(nil, nil, nil, container.NewHBox(rename, forget), left...))
 }
 
+// SetFeedback sets what shows how to send feedback, offered on the card of a
+// model whose support is experimental.
+func (s *Screen) SetFeedback(show func()) {
+	s.onFeedback = show
+	s.render()
+}
+
 // ActiveModel returns the name of the active device's model, for feedback:
 // for a model the app doesn't know, its product code, in English, as
 // feedback is written. It's "" while no device is active or its model wasn't
@@ -816,7 +826,14 @@ func (s *Screen) support(id string) []fyne.CanvasObject {
 	icon := widget.NewIcon(theme.NewWarningThemedResource(theme.WarningIcon()))
 	inner := theme.InnerPadding()
 	iconBox := container.New(layout.NewCustomPaddedLayout(inner, 0, inner, 0), container.NewVBox(icon))
-	return []fyne.CanvasObject{container.NewBorder(nil, nil, iconBox, nil, paragraph(text))}
+	// At its end, a way to say how the model fares.
+	var send fyne.CanvasObject
+	if s.onFeedback != nil {
+		button := widget.NewButton(lang.L("Send feedback"), s.onFeedback)
+		button.Importance = widget.LowImportance
+		send = container.NewVBox(button)
+	}
+	return []fyne.CanvasObject{container.NewBorder(nil, nil, iconBox, send, paragraph(text))}
 }
 
 // connectionText says what state the connection to the active device is in,
